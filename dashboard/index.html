@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101b26">
+<title>Lucy Trading Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#101b26;--panel:#192735;--panel2:#13212d;--line:#30404e;--text:#eef4f7;--muted:#a9bccb;--green:#75dfc3;--red:#ffa5a1;--amber:#ffd193;--radius:16px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,select{font:inherit}button{cursor:pointer;color:inherit}button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:3px}a{color:var(--green)}[hidden]{display:none!important}.shell{max-width:1160px;margin:auto;padding:28px 24px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.brand{display:flex;align-items:center;gap:11px}.mark{width:42px;height:42px;border-radius:12px;background:var(--green);color:#10372e;display:grid;place-items:center;font-size:23px;font-weight:800}.brand h1{font-size:23px;letter-spacing:-.7px;margin:0;font-weight:740}.brand small{font-size:12px;color:var(--muted);display:block}.tag{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--muted);white-space:nowrap}nav{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:5px;background:#0d1720;border:1px solid var(--line);border-radius:12px;position:sticky;top:8px;z-index:5;box-shadow:0 6px 16px #0a11192e}nav button{background:transparent;border:0;border-radius:8px;color:var(--muted);font-weight:620;padding:12px 6px}nav button[aria-current="page"]{background:#263b47;color:var(--green)}main{margin-top:24px}.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0 0 16px}.page-head h2{margin:0 0 4px;line-height:1.2;font-size:27px;letter-spacing:-.6px}.page-head p{margin:0;color:var(--muted)}h3{margin:0 0 12px;font-size:18px;line-height:1.25}h4{margin:0 0 5px}p{margin:8px 0}.muted{color:var(--muted)}.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--amber)}.tiny{font-size:12px}.num{font-variant-numeric:tabular-nums}.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;min-width:0;margin-bottom:16px}.status{border-left:4px solid var(--green);padding:18px;display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center}.status p{margin:4px 0}.status h3{margin:0 0 5px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--green);margin-right:7px}.dot.warn{background:var(--amber)}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#263a49;border:1px solid #405667;color:var(--text);border-radius:10px;padding:10px 14px;min-height:44px;font-weight:650;text-align:center}.btn.primary{background:var(--green);border-color:var(--green);color:#12362f}.btn:disabled{opacity:.6;cursor:default}.btn.link{background:transparent;border-color:transparent;color:var(--green);padding:6px 2px;min-height:40px}.layout2{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}.hero{background:#1b303a}.hero .big{font-size:clamp(34px,6vw,48px);font-weight:750;line-height:1.15;letter-spacing:-1.6px;overflow-wrap:anywhere;margin:11px 0 4px}.hero .label{font-size:13px;font-weight:650;color:var(--green)}.hero .net{font-size:18px;font-weight:650}.hero .actions{margin-top:18px}.metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}.metric{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:12px;min-width:0}.metric small{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}.metric strong{display:block;font-size:19px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.guide{display:grid;gap:9px}.guide button{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;padding:13px 10px;border:0;background:transparent;border-bottom:1px solid var(--line)}.guide button:last-child{border-bottom:0}.guide strong{display:block;font-size:15px}.guide small{display:block;color:var(--muted);margin:2px 0}.guide .arr{color:var(--green);font-size:21px;padding-left:9px}.headrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}.headrow h3{margin:0}.depot-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.depot-item{text-align:left;padding:13px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:4px;min-width:0;min-height:104px}.depot-item[data-id="v11"]{border-color:#4b9e8e}.depot-item strong{font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.depot-item small{font-size:12px;color:var(--muted);line-height:1.35}.depot-item .label{font-weight:650}.depot-item .more{font-size:12px;color:var(--green);margin-top:auto}.select-depots{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.select-depots button{padding:10px 13px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--muted);min-height:44px}.select-depots button[aria-pressed="true"]{border-color:var(--green);color:var(--green);background:#203b3d}.pill{display:inline-flex;align-items:center;gap:5px;border-radius:6px;font-size:12px;font-weight:650;padding:4px 8px;background:#32404e;color:#b9c9d6;white-space:nowrap}.pill.pass{background:#254b41;color:var(--green)}.pill.block{background:#4b3b26;color:var(--amber)}.chartbox{margin:12px 0 4px;position:relative;min-width:0}.chartbox canvas{width:100%;height:230px;display:block}.empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}.scroll{max-width:100%;overflow:auto;overscroll-behavior-x:contain}table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:11px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px;font-weight:600}th:first-child,td:first-child{text-align:left}tbody tr:last-child td{border-bottom:0}details{border-top:1px solid var(--line);padding:13px 0 0;margin-top:12px;color:var(--muted)}summary{cursor:pointer;color:var(--text);font-weight:620;min-height:35px;padding:5px 0}details p,details li{font-size:14px}details ul{padding-left:20px}.signals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.signal{padding:16px;background:var(--panel2);border:1px solid var(--line);border-radius:12px}.signal .reason{font-size:14px;line-height:1.4;margin:8px 0 13px;color:var(--muted);min-height:41px}.signal-numbers{display:grid;grid-template-columns:1fr 1fr;gap:8px}.signal-numbers div{border-top:1px solid var(--line);padding:9px 0 0}.signal-numbers small{color:var(--muted);font-size:11px;display:block}.signal-numbers strong{font-size:20px}.bar{height:9px;display:flex;overflow:hidden;border-radius:6px;background:#465662;margin:11px 0 6px}.bar span:nth-child(1){background:var(--green)}.bar span:nth-child(2){background:#e28b86}.bar span:nth-child(3){background:#788b98}.legend{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted)}.legend i{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:4px}.strategy-select{min-height:44px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:9px;max-width:100%}.error{padding:12px 15px;border:1px solid #996257;background:#492f30;color:var(--red);border-radius:10px;margin-bottom:14px}footer{margin-top:24px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}#load-state{padding:20px;color:var(--muted)}
+@media(max-width:900px){.depot-list{grid-template-columns:repeat(3,minmax(0,1fr))}.signals{grid-template-columns:1fr 1fr}.layout2{grid-template-columns:1fr}.guide{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.guide button{border:1px solid var(--line)!important;border-radius:10px;padding:12px;align-items:flex-start}.guide button .arr{padding-left:4px}}@media(max-width:600px){.shell{padding:16px 12px 24px}.top{margin-bottom:13px}.brand{gap:9px}.mark{width:36px;height:36px;font-size:20px}.brand h1{font-size:19px}.tag{font-size:10px;padding:5px 6px}.brand small{font-size:11px}nav{top:5px;gap:2px;padding:4px}nav button{font-size:13px;padding:12px 2px}main{margin-top:19px}.page-head{display:block}.page-head h2{font-size:24px}.page-head p{font-size:14px}.panel{padding:15px;margin-bottom:13px;border-radius:13px}.status{grid-template-columns:1fr}.status .actions{justify-content:flex-start}.hero .big{font-size:38px}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric strong{font-size:18px}.guide{grid-template-columns:1fr;gap:2px}.guide button{border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0;padding:11px 0;align-items:center}.guide button:last-child{border:0!important}.depot-list{grid-template-columns:1fr;gap:7px}.depot-item{display:grid;grid-template-columns:1fr auto;gap:4px 8px;min-height:74px;padding:12px}.depot-item .more{display:none}.depot-item strong{font-size:17px}.depot-item .label{font-size:14px}.depot-item .depot-sub{grid-column:1}.depot-item .depot-return{grid-column:2;grid-row:2;text-align:right}.signals{grid-template-columns:1fr}.signal .reason{min-height:0}.chartbox canvas{height:185px}.select-depots{gap:6px}.select-depots button{font-size:13px;padding:9px 11px}.headrow{align-items:flex-start}.headrow h3{font-size:17px}.btn{font-size:14px}.hero .actions .btn{width:100%}}
+</style>
+</head>
+<body><div class="shell">
+<header class="top"><div class="brand"><div class="mark" aria-hidden="true">L</div><div><h1>Lucy Trading Lab</h1><small>V11.1 · Dein Krypto-Testlabor</small></div></div><div class="tag">Nur Simulation</div></header>
+<nav aria-label="Hauptmenü" id="nav">
+<button data-view="home" aria-current="page">Übersicht</button>
+<button data-view="depots">Depots</button>
+<button data-view="signals">Signale</button>
+<button data-view="backtest">Rücktest</button>
+</nav>
+<main><div id="load-state" role="status">Lucy lädt den letzten Bericht …</div><div id="error" class="error" role="alert" hidden></div>
+<div id="app" hidden>
+<section id="view-home" class="view">
+<div class="page-head"><div><h2>Deine Übersicht</h2><p>Lucy testet automatisch. Du musst keinen Kauf oder Verkauf auslösen.</p></div></div>
+<div class="panel status"><div><h3 id="work-title"><span class="dot"></span>Lucy ist bereit</h3><p id="work-desc"></p><p id="checked" class="muted tiny"></p></div><div class="actions"><button id="refresh" class="btn">Bericht aktualisieren</button></div></div>
+<div class="layout2">
+<section class="panel hero" id="home-hero"><div class="label">V11 · Risikodepot · 15 Min.</div><div id="home-value" class="big num">–</div><div id="home-net" class="net">–</div><p class="muted tiny">Virtuelles Startkapital: 10.000 €</p><div id="home-metrics" class="metric-grid"></div><div class="actions"><button class="btn primary" data-view="depots" data-depot="v11">V11-Depot ansehen</button></div></section>
+<section class="panel"><h3>Was kannst du hier machen?</h3><div class="guide">
+<button data-view="depots"><span><strong>Depots vergleichen</strong><small>Welche Strategie schneidet besser ab?</small></span><span class="arr">›</span></button>
+<button data-view="signals"><span><strong>Entscheidungen verstehen</strong><small>Warum kauft Lucy – oder wartet sie?</small></span><span class="arr">›</span></button>
+<button data-view="backtest"><span><strong>Vergangenheit prüfen</strong><small>Strategien anhand alter Kurse vergleichen.</small></span><span class="arr">›</span></button></div></section>
+</div>
+<section class="panel"><div class="headrow"><h3>Alle fünf Testdepots</h3><button class="btn link" data-view="depots">Vergleichen ›</button></div><p class="muted tiny">Je 10.000 € Startkapital · Laufzeiten können unterschiedlich sein.</p><div id="home-depots" class="depot-list"></div></section>
+</section>
+<section id="view-depots" class="view" hidden>
+<div class="page-head"><div><h2>Testdepots</h2><p>Wähle ein Depot, um seinen Verlauf und seine Buchungen anzusehen.</p></div></div>
+<div id="depot-selector" class="select-depots" aria-label="Depot wählen"></div>
+<div class="panel" id="depot-details"></div>
+<div class="panel"><h3>Alle Depots im Vergleich</h3><div class="scroll"><table><thead><tr><th>Depot</th><th>Netto nach Kosten</th><th>Rendite</th><th>Max. Rückgang</th><th>Kosten</th><th>Ausführungen</th><th>Start</th></tr></thead><tbody id="depot-comparison"></tbody></table></div><p class="muted tiny">Unterschiedliche Startzeiten und kurze Testlaufzeiten erlauben noch keinen belastbaren Gewinnervergleich.</p></div>
+</section>
+<section id="view-signals" class="view" hidden>
+<div class="page-head"><div><h2>Lucys Entscheidungen</h2><p>Hier siehst du, was Lucy geprüft hat und warum ein virtueller Kauf infrage kommt oder verworfen wird.</p></div></div>
+<section class="panel" id="signal-summary"></section>
+<section class="panel"><div class="headrow"><h3>Time Machine · drei geprüfte Coins</h3><span class="pill">10.000 Szenarien je Coin</span></div><p class="muted tiny">Ergebnisse aus historischen Kursblöcken, inklusive Modellkosten. Keine verlässlichen Gewinnwahrscheinlichkeiten.</p><div class="signals" id="signal-cards"></div><details><summary>Wie entscheidet die Time Machine?</summary><p>Lucy betrachtet bis zu 165 abgeschlossene 15-Minuten-Kerzen. Die 10.000 Simulationen sind wiederholte Ziehungen aus den historischen, teilweise überlappenden Drei-Kerzen-Blöcken. Die Entscheidung verwendet die historischen Blöcke direkt: positiver Modelltrend, Prognose über den Kosten, mindestens 120 Blöcke, positiver Netto-Mittelwert und mindestens 55 % profitable Szenarien. Diese Schwellen sind experimentell. Eine Filterfreigabe bedeutet noch keinen Kauf: Vor jedem virtuellen Einstieg prüft Lucy auch das Depotrisiko.</p></details></section>
+<section class="panel"><h3>Tagesmodell · weitere beobachtete Coins</h3><p id="daily-choice" class="muted tiny"></p><div class="scroll"><table><thead><tr><th>Coin</th><th>Schlusskurs EUR</th><th>30-Tage-Trend</th><th>Schwankung/Tag</th><th>Lernupdates</th><th>Richtungstreffer</th><th>Modellsignal</th></tr></thead><tbody id="markets"></tbody></table></div></section>
+</section>
+<section id="view-backtest" class="view" hidden>
+<div class="page-head"><div><h2>Strategien im Rücktest</h2><p>Vergangene Kurse testen – getrennt von den laufenden virtuellen Depots.</p></div></div>
+<div class="panel"><label for="strategy" class="muted">Strategie auswählen</label><p><select id="strategy" class="strategy-select"></select></p><div id="back-details"></div><p class="muted tiny">Ein Rücktest ist keine tatsächlich erzielte Rendite und keine Gewinnprognose. Die Auswahl der heute verfügbaren Coins kann das Ergebnis verzerren.</p></div>
+<div class="panel"><h3>Strategievergleich · 365 Tage</h3><div class="scroll"><table><thead><tr><th>Strategie</th><th>Netto</th><th>Rendite</th><th>Max. Rückgang</th><th>Kosten</th><th>Ausführungen</th></tr></thead><tbody id="strategies"></tbody></table></div></div>
+<div class="panel"><h3>Laufendes Tagesmodell (separat)</h3><p class="muted">Virtuelles Tagesdepot ab Projektstart, unabhängig von den fünf Intraday-Depots.</p><div id="day-portfolio"></div></div>
+<div class="panel"><details><summary>Daten, Strategie & Berechnungsregeln</summary><p>Kraken EUR-Tageskerzen, ausschließlich abgeschlossene Tage. Drei Lernmodelle verwenden 60, 90 oder 100 Tage bekannter Ergebnisse und schätzen die Bewegung über drei Tage aus zwölf ähnlichen Situationen. Adaptive Auswahl alle sieben Tage anhand der letzten 60 Tage, Nettorendite minus halber maximaler Rückgang; bei nicht positivem Score bleibt Lucy in bar.</p><p>Rücktest: simulierte Ausführung zur nächsten Eröffnung, Abschluss am Testende. Modellkosten 0,40 % Gebühr und 0,10 % Kursabweichung je Ausführung. Keine Hebelwirkung, kein Shorting, keine Steuern oder tatsächliche Liquiditätsprüfung. Offene Positionen werden ohne zukünftige Verkaufskosten bewertet. 8 % jährlich dienen ausschließlich als Vergleichsziel.</p><p id="excluded"></p></details></div>
+</section>
+</div></main>
+<footer><span>Lucy Trading Lab · Virtuelle Handelsauswertung, kein Echtgeldeinsatz.</span><a id="runlink" href="https://github.com/Eugen2102/lucy-trading-lab/actions" target="_blank" rel="noopener">Technisches Prüfprotokoll ↗</a></footer>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}), pc=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const euro=n=>Number.isFinite(n)?fmt.format(n):'–', pct=n=>Number.isFinite(n)?pc.format(n*100)+' %':'–', signed=n=>Number.isFinite(n)?(n>0?'+':'')+euro(n):'–';
+const cls=n=>n>0?'good':n<0?'bad':'muted', num=n=>Number.isFinite(n)?n.toLocaleString('de-DE'):'–';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const local=t=>Number.isFinite(t)?new Date(t*1000).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'–';
+const dateTime=t=>new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const cap=10000, views=['home','depots','signals','backtest'];
+let data=null,view=views.includes(location.hash.slice(1))?location.hash.slice(1):'home', selected='v11',strategyIndex=0,loading=false;
+const specs=[{id:'v11',label:'V11 · Risiko',sub:'15 Minuten · mit Risikofilter'},{id:'5',label:'5 Minuten',sub:'Basisstrategie'},{id:'15',label:'15 Minuten',sub:'Basisstrategie'},{id:'60',label:'1 Stunde',sub:'Basisstrategie'},{id:'240',label:'4 Stunden',sub:'Basisstrategie'}];
+function depots(){return specs.map(s=>{const row=s.id==='v11'?data?.v11:data?.race?.find(r=>String(r.minutes)===s.id);return {...s,a:row?.account||null,error:row?.error||''}})}
+const value=a=>a?.path?.at(-1)??null, net=a=>value(a)===null?null:value(a)-cap;
+const positions=(a,id)=>Object.keys(id==='v11'?(a?.positions||{}):(a?.pos||{}));
+const metric=(label,v,c='')=>'<div class="metric"><small>'+esc(label)+'</small><strong class="'+c+'">'+esc(v)+'</strong></div>';
+const notice=t=>'<div class="empty">'+esc(t)+'</div>';
+function choose(v,depot){
+ if(!views.includes(v))return;
+ if(depot&&specs.some(x=>x.id===depot))selected=depot;
+ view=v;
+ if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+ showView();
+ window.scrollTo({top:0,behavior:'instant'});
+}
+function showView(){
+ for(const v of views)$('view-'+v).hidden=v!==view;
+ document.querySelectorAll('#nav button').forEach(b=>b.dataset.view===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ if(data)render();
+}
+function render(){
+ const section=$('view-'+view);
+ const opened=new Set([...section.querySelectorAll('details[open]')].map(e=>e.querySelector('summary')?.textContent));
+ if(view==='home')renderHome();
+ else if(view==='depots')renderDepots();
+ else if(view==='signals')renderSignals();
+ else renderBacktest();
+ section.querySelectorAll('details').forEach(e=>{if(opened.has(e.querySelector('summary')?.textContent))e.open=true});
+}
+function refreshStatus(){
+ if(!data)return;
+ const t=new Date(data.checked), age=Math.max(0,Math.floor((Date.now()-t.getTime())/60000)), v=data.v11, a=v?.account;
+ const blocked=(a?.market_reviews||[]).filter(r=>!r.allowed).length,total=a?.market_reviews?.length||0;
+ const stale=age>=60;
+ $('work-title').innerHTML='<span class="dot '+(stale||v?.error?'warn':'')+'"></span>'+esc(stale?'Bericht möglicherweise veraltet':v?.error?'Lucy wartet auf Kursdaten':'Lucy prüft automatisch');
+ $('work-desc').textContent=stale?'Die letzte Prüfung liegt über eine Stunde zurück. Lass die Seite offen oder aktualisiere den Bericht.':v?.error?v.error:total&&blocked===total?'Letzte V11-Prüfung: alle '+total+' Kandidaten durch den Filter abgelehnt. Lucy bleibt bei diesen Signalen vorsichtig.':total?'Letzte V11-Prüfung: '+(total-blocked)+' von '+total+' Kandidaten haben den Marktfilter bestanden.':'Das nächste vollständige Kursintervall wird ausgewertet.';
+ $('checked').textContent='Letzte Prüfung: '+dateTime(data.checked)+' · '+(age===0?'gerade aktualisiert':'vor '+age+' Min.')+' · geplant alle 15 Minuten (nicht garantiert)';
+}
+function renderHome(){
+ const all=depots(),a=all[0].a;
+ refreshStatus();
+ $('home-value').textContent=euro(value(a));$('home-net').textContent=a?signed(net(a))+' ('+pct(net(a)/cap)+') nach Kosten':'Warte auf den ersten V11-Bericht';
+ $('home-net').className='net '+cls(net(a));
+ $('home-metrics').innerHTML=metric('Offene Positionen',a?num(positions(a,'v11').length):'–')+metric('Ausführungen',a?num(a.orders):'–')+metric('Max. Rückgang',a?pct(a.dd):'–');
+ $('home-depots').innerHTML=all.map(x=>'<button class="depot-item" data-view="depots" data-depot="'+x.id+'" data-id="'+x.id+'"><span class="label">'+esc(x.label)+'</span><strong class="'+cls(net(x.a))+'">'+signed(net(x.a))+'</strong><small class="depot-sub">'+esc(x.sub)+'</small><small class="depot-return">'+(x.a?pct(net(x.a)/cap):'Warte auf Daten')+'</small><span class="more">Depot ansehen ›</span></button>').join('');
+}
+function drawChart(id,values){
+ const c=$(id);if(!c||!values||values.length<2)return;
+ const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
+ const dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;
+ const ctx=c.getContext('2d');ctx.scale(dpr,dpr);
+ let lo=Math.min(cap,...values),hi=Math.max(cap,...values);if(hi-lo<20){lo-=10;hi+=10}
+ let left=w<450?76:94,right=w-12,top=14,bottom=h-23,y=v=>bottom-(v-lo)/(hi-lo)*(bottom-top);
+ ctx.font='11px system-ui';ctx.textBaseline='middle';
+ for(let i=0;i<5;i++){const v=lo+(hi-lo)*i/4,yy=y(v);ctx.strokeStyle='#304452';ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.fillStyle='#a9bccb';ctx.fillText(euro(v),2,yy)}
+ ctx.setLineDash([5,4]);ctx.strokeStyle='#8795a0';ctx.beginPath();ctx.moveTo(left,y(cap));ctx.lineTo(right,y(cap));ctx.stroke();ctx.setLineDash([]);
+ ctx.strokeStyle='#75dfc3';ctx.lineWidth=2.4;ctx.lineJoin='round';ctx.beginPath();values.forEach((v,i)=>{let x=left+(right-left)*i/(values.length-1);i?ctx.lineTo(x,y(v)):ctx.moveTo(x,y(v))});ctx.stroke();
+}
+function chartMarkup(id,values){
+ return values?.length>1?'<div class="chartbox"><canvas id="'+id+'" aria-label="Verlauf des virtuellen Depotwerts"></canvas></div><p class="muted tiny">Türkis: Depotwert · gestrichelt: Startkapital (10.000 €)</p>':notice('Noch keine vollständigen Testintervalle für einen Kursverlauf.');
+}
+function tradeTable(a,id){
+ if(!a?.log?.length)return notice('Noch keine simulierte Buchung.');
+ const v11=id==='v11',day=id==='daily';
+ return '<div class="scroll"><table><thead><tr><th>Zeit</th><th>Coin</th><th>Aktion</th><th>Betrag</th><th>'+(v11?'Netto P/L':'Kosten')+'</th></tr></thead><tbody>'+a.log.slice().reverse().map(r=>'<tr><td>'+esc(day?r[0]:local(r[0]))+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td>'+euro(r[3])+'</td><td>'+(r[4]===null?'–':euro(r[4]))+'</td></tr>').join('')+'</tbody></table></div>';
+}
+function renderDepots(){
+ const all=depots(), x=all.find(s=>s.id===selected)||all[0], a=x.a;
+ $('depot-selector').innerHTML=all.map(s=>'<button data-depot-choice="'+s.id+'" aria-pressed="'+(s.id===x.id)+'">'+esc(s.label)+'</button>').join('');
+ if(!a){$('depot-details').innerHTML='<h3>'+esc(x.label)+'</h3>'+notice(x.error||'Daten werden vorbereitet.')}
+ else{
+ const p=positions(a,x.id), v=net(a);
+ let posDetails=p.length?'<p>'+p.map(esc).join(', ')+'</p>':notice('Keine offenen virtuellen Positionen.');
+ if(x.id==='v11'&&p.length){posDetails='<div class="scroll"><table><thead><tr><th>Coin</th><th>Einstieg</th><th>Stop</th><th>Ziel</th></tr></thead><tbody>'+p.map(k=>{const q=a.positions[k];return '<tr><td>'+esc(k)+'</td><td>'+q.entry.toLocaleString('de-DE',{maximumSignificantDigits:7})+'</td><td>'+q.stop.toLocaleString('de-DE',{maximumSignificantDigits:7})+'</td><td>'+q.target.toLocaleString('de-DE',{maximumSignificantDigits:7})+'</td></tr>'}).join('')+'</tbody></table></div>'}
+ $('depot-details').innerHTML='<div class="headrow"><h3>'+esc(x.label)+'</h3><span class="pill '+(x.error?'block':'pass')+'">'+(x.error?'Pausiert':'Virtuelles Depot')+'</span></div><p class="muted tiny">Start '+local(a.launch)+' · Kursstand '+local(a.end)+' · '+num(a.count)+' Testschritte</p>'+(x.error?'<p class="warn">'+esc(x.error)+'</p>':'')+'<div class="hero" style="border-radius:12px;padding:16px"><div class="label">Aktueller Depotwert</div><div class="big num">'+euro(value(a))+'</div><div class="net '+cls(v)+'">'+signed(v)+' ('+pct(v/cap)+') nach Kosten</div></div><div class="metric-grid">'+metric('Barbestand',euro(a.cash))+metric('Max. Rückgang',pct(a.dd))+metric('Modellkosten',euro(a.cost))+metric('Offene Positionen',num(p.length))+metric('Ausführungen',num(a.orders))+(x.id==='v11'?metric('Neueinstiege heute',num(a.day_entries)+' / 3'):'')+'</div>'+chartMarkup('depot-chart',a.path)+'<h3>Offene Positionen</h3>'+posDetails+'<details><summary>Letzte Buchungen ('+num(a.orders)+')</summary>'+tradeTable(a,x.id)+'</details><details><summary>Wie funktioniert dieses Depot?</summary>'+ (x.id==='v11'?'<p>Die 15-Minuten-Strategie verwendet die Time Machine und Risikofilter. Maximal zwei Positionen, bis zu 10 % des Depotwerts pro Kauf und 20 % zusammen bei Einstieg. Geplantes Stop-Risiko inkl. Kosten höchstens 0,5 % je Position; maximal drei Neueinstiege pro UTC-Tag. Bei 2 % Rückgang zum Tagesbeginn an Kerzengrenzen keine weiteren Einstiege bis zum nächsten UTC-Tag. Stops können bei schnellen Kursbewegungen schlechter ausgeführt werden. Ausstieg nach drei Kerzen, am Stop oder Ziel.</p>':'<p>Die Basisstrategie kombiniert die Schätzungen aus 60, 90 und 100 Kursabschnitten über den Median. Bei positivem Trend und einer Prognose über den Modellkosten können bis zu drei Coins infrage kommen; je Einstieg maximal 10 % des vorherigen Depotwerts.</p>')+'<p>Modellkosten: 0,40 % Gebühr und 0,10 % Kursabweichung je Ausführung. Rechenlauf alle 15 Minuten geplant, verpasste Kerzen werden chronologisch verarbeitet. Kein Echtzeithandel. Bei Datenlücken pausiert das betroffene Depot. Offene Positionen zum Schlusskurs bewertet, ohne zukünftige Verkaufskosten.</p></details>';
+ drawChart('depot-chart',a.path);
+ }
+ $('depot-comparison').innerHTML=all.map(s=>{const b=s.a,z=net(b);return '<tr><td>'+esc(s.label)+'</td><td class="'+cls(z)+'">'+signed(z)+'</td><td>'+(b?pct(z/cap):'–')+'</td><td>'+pct(b?.dd)+'</td><td>'+euro(b?.cost)+'</td><td>'+num(b?.orders)+'</td><td>'+local(b?.launch)+'</td></tr>'}).join('');
+}
+function renderSignals(){
+ const v=data.v11,a=v?.account,reviews=a?.market_reviews||[];
+ const allowed=reviews.filter(r=>r.allowed).length, has=reviews.length>0;
+ $('signal-summary').innerHTML='<h3>'+(!has?'Warte auf die nächste Prüfung':allowed===0?'Lucy wartet ab':allowed+' von '+reviews.length+' Kandidaten haben den Marktfilter bestanden')+'</h3><p>'+esc(v?.error||(has&&allowed===0?'Aktuell ist keines dieser Signale für einen neuen virtuellen Kauf freigegeben.':has?'Ein Einstieg erfolgt nur, wenn beim nächsten virtuellen Ausführungsschritt auch die Depotlimits eingehalten werden.':'Sobald vollständige Kursdaten vorliegen, erscheinen hier die Ergebnisse.'))+'</p>'+(a?'<p class="muted tiny">Kursstand: '+local(a.end)+'</p>':'')+(a?.decisions?.length?'<details><summary>Letzte ausgeführte Depotentscheidung</summary><ul>'+a.decisions.map(r=>'<li>'+esc(r[0])+': '+esc(r[1])+'</li>').join('')+'</ul></details>':'');
+ $('signal-cards').innerHTML=reviews.length?reviews.map(r=>{const s=r.simulation;return '<article class="signal"><div class="headrow"><h3>'+esc(r.coin)+'</h3><span class="pill '+(r.allowed?'pass':'block')+'">'+(r.allowed?'Filter bestanden':'Blockiert')+'</span></div><p class="reason">'+esc(r.reason)+'</p><div class="signal-numbers"><div><small>Netto im Mittel*</small><strong class="'+cls(s?.expected)+'">'+pct(s?.expected)+'</strong></div><div><small>Netto profitable Szenarien*</small><strong>'+pct(s?.positive)+'</strong></div></div>'+(s?'<div class="bar" aria-label="Verteilung der simulierten Ausgänge"><span style="width:'+100*s.target+'%"></span><span style="width:'+100*s.stop+'%"></span><span style="width:'+100*s.timeout+'%"></span></div><div class="legend"><span><i style="background:#75dfc3"></i>Ziel '+pct(s.target)+'</span><span><i style="background:#e28b86"></i>Stop '+pct(s.stop)+'</span><span><i style="background:#788b98"></i>Zeit '+pct(s.timeout)+'</span></div>':'')+'<details><summary>Berechnung ansehen</summary><p>Modellprognose über 3 Kerzen: '+pct(r.score)+'</p><p>Stop-Distanz −'+pct(r.stop)+' · Zieldistanz +'+pct(r.target)+'</p><p>5-%-Quantil Netto: '+pct(s?.p05)+'</p><p>'+num(r.blocks)+' historische Blöcke · '+num(r.replays)+' Ziehungen</p></details></article>'}).join(''):notice('Noch keine Szenarien berechnet.');
+ $('daily-choice').textContent=(data.markets?.length||0)+' EUR-Märkte · Adaptive Regel: '+data.choice+' · Lernfenster '+data.window+' Tage';
+ $('markets').innerHTML=(data.markets||[]).map(m=>'<tr><td>'+esc(m.coin)+'</td><td>'+m.price.toLocaleString('de-DE',{maximumSignificantDigits:7})+'</td><td>'+pct(m.mom)+'</td><td>'+pct(m.vol)+'</td><td>'+num(m.updates)+'</td><td>'+pct(m.accuracy)+'</td><td>'+esc(m.signal)+'</td></tr>').join('');
+}
+function renderBacktest(){
+ const rows=data.rows||[], r=rows[strategyIndex]||rows[0];
+ $('strategy').innerHTML=rows.map((s,i)=>'<option value="'+i+'">'+esc(s.name)+'</option>').join('');$('strategy').value=String(strategyIndex);
+ $('back-details').innerHTML=r?'<div class="headrow"><h3>'+esc(r.name)+'</h3><span class="pill">Historische Simulation</span></div><p class="muted tiny">'+esc(data.start)+' bis '+esc(data.asof)+' (UTC)</p><div class="metric-grid">'+metric('Netto nach Kosten',signed(r.net),cls(r.net))+metric('Rendite',pct(r.net/cap),cls(r.net))+metric('Max. Rückgang',pct(r.dd))+metric('Endwert',euro(r.path.at(-1)))+metric('Kosten',euro(r.cost))+metric('Ausführungen',num(r.orders))+'</div>'+chartMarkup('back-chart',r.path):notice('Noch keine Rücktestdaten.');
+ if(r)drawChart('back-chart',r.path);
+ $('strategies').innerHTML=rows.map(s=>'<tr><td>'+esc(s.name)+'</td><td class="'+cls(s.net)+'">'+signed(s.net)+'</td><td>'+pct(s.net/cap)+'</td><td>'+pct(s.dd)+'</td><td>'+euro(s.cost)+'</td><td>'+num(s.orders)+'</td></tr>').join('');
+ const a=data.live;
+ $('day-portfolio').innerHTML=a?'<p class="muted tiny">Start '+esc(a.launch)+' · '+num(a.dates?.length||0)+' abgeschlossene Testtage</p><div class="metric-grid">'+metric('Depotwert',euro(value(a)))+metric('Netto nach Kosten',signed(net(a)),cls(net(a)))+metric('Max. Rückgang',pct(a.dd))+metric('Barbestand',euro(a.cash))+metric('Modellkosten',euro(a.cost))+metric('Ausführungen',num(a.log?.length||0))+'</div>'+chartMarkup('daily-chart',a.path)+'<details><summary>Letzte simulierte Buchungen</summary>'+tradeTable(a,'daily')+'</details><details><summary>Tagesprotokoll</summary><div class="scroll"><table><thead><tr><th>Tag (UTC)</th><th>Tagesänderung</th><th>Netto gesamt</th></tr></thead><tbody>'+a.dates.map((day,i)=>'<tr><td>'+esc(day)+'</td><td class="'+cls(a.path[i+1]-a.path[i])+'">'+signed(a.path[i+1]-a.path[i])+'</td><td>'+signed(a.path[i+1]-cap)+'</td></tr>').reverse().join('')+'</tbody></table></div></details>':notice('Noch keine Daten des Tagesdepots.');
+ if(a)drawChart('daily-chart',a.path);
+ $('excluded').textContent='Nicht verfügbare oder zu kurze Historie: '+(data.excluded?.join(', ')||'keine');
+}
+async function load(){
+ if(loading)return;loading=true;$('refresh').disabled=true;$('refresh').textContent='Lade Bericht …';
+ try{const response=await fetch('report.json',{cache:'no-store'});if(!response.ok)throw Error('Bericht nicht erreichbar');const incoming=await response.json();if(!Array.isArray(incoming.race)||!incoming.checked)throw Error('Bericht noch nicht vollständig');
+ const unchanged=data?.checked===incoming.checked && data?.runId===incoming.runId;data=incoming;$('app').hidden=false;$('load-state').hidden=true;$('error').hidden=true;$('runlink').href=data.runId?'https://github.com/Eugen2102/lucy-trading-lab/actions/runs/'+data.runId:'https://github.com/Eugen2102/lucy-trading-lab/actions';if(!unchanged)showView();else if(view==='home')refreshStatus();
+ }catch(e){$('error').hidden=false;$('error').textContent='Bericht konnte nicht aktualisiert werden. '+(data?'Der zuletzt geladene Stand wird angezeigt.':'Bitte lade die Seite erneut.');$('load-state').hidden=true}
+ finally{loading=false;$('refresh').disabled=false;$('refresh').textContent='Bericht aktualisieren'}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.view)choose(b.dataset.view,b.dataset.depot);else if(b.dataset.depotChoice){selected=b.dataset.depotChoice;renderDepots()}});
+$('refresh').addEventListener('click',load);$('strategy').addEventListener('change',()=>{strategyIndex=Number($('strategy').value);renderBacktest()});
+window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(views.includes(v)){view=v;showView()}});
+window.addEventListener('resize',()=>{if(!data)return;if(view==='depots')drawChart('depot-chart',depots().find(s=>s.id===selected)?.a?.path);else if(view==='backtest'){drawChart('back-chart',data.rows?.[strategyIndex]?.path);drawChart('daily-chart',data.live?.path)}});
+showView();load();setInterval(load,60000);setInterval(()=>{if(view==='home'&&data)refreshStatus()},15000);
+</script>
+</body></html>
