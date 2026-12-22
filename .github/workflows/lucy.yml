@@ -1,0 +1,232 @@
+name: Lucy Trading Lab
+on:
+  push:
+    paths: ['.github/workflows/lucy.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: lucy
+  cancel-in-progress: false
+jobs:
+  simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Simulate and update public report
+        run: |
+          set -e
+          cat > engine.py <<'PYTHON'
+          """Lucy V9: historical and forward paper trading only. No private API, no orders."""
+          import json, math, statistics as st, time, sys, os
+          from pathlib import Path
+          from datetime import datetime, timezone, timedelta
+          from urllib.request import urlopen, Request
+          from urllib.parse import urlencode
+
+          COINS="BTC ETH SOL XRP ADA LTC SUI AVAX NEAR APT SEI LINK DOT RENDER ARB OP DOGE PEPE BONK WIF SHIB".split()
+          CAP=10000.
+          FEE=.004
+          SLIP=.001
+          RULES=["Adaptiv","Trendfolge","Momentum","Lernen · 60 Tage","Halten (30 %)","Bar","Lernen · 90 Tage","Lernen · 100 Tage"]
+          def day(t):return datetime.fromtimestamp(t,timezone.utc).strftime("%Y-%m-%d")
+          def api(method,**params):
+              for attempt in range(3):
+                  try:return request_data(method,**params)
+                  except (OSError,ValueError):
+                      if attempt==2:raise
+                      time.sleep(3*(attempt+1))
+          def request_data(method,**params):
+              url="https://api.kraken.com/0/public/"+method+"?"+urlencode(params)
+              with urlopen(Request(url,headers={"User-Agent":"LucyDemo/9.0"}),timeout=25) as f:d=json.load(f)
+              if d["error"]:raise ValueError(str(d["error"]))
+              return d["result"]
+
+          def fetch(old):
+              pairs=api("AssetPairs")
+              names={v.get("wsname"):k for k,v in pairs.items()}
+              active=list(old) if old else COINS
+              cutoff=int(time.time()//86400)*86400
+              data={}; excluded=[]
+              for coin in active:
+                  pair=names.get(coin+"/EUR") or (names.get("XBT/EUR") if coin=="BTC" else None)
+                  if not pair:
+                      if old:raise ValueError("Markt nicht mehr verfügbar: "+coin)
+                      excluded.append(coin);continue
+                  res=api("OHLC",pair=pair,interval=1440)
+                  rows=next(v for k,v in res.items() if k!="last")[:-1]
+                  rows=[[int(r[0]),float(r[1]),float(r[4]),float(r[6])] for r in rows if int(r[0])+86400<=cutoff]
+                  validate(rows)
+                  if len(rows)<600 and not old:excluded.append(coin);continue
+                  previous=old.get(coin,[])
+                  if previous and rows[0][0]>previous[-1][0]+86400:raise ValueError("Archivlücke: "+coin)
+                  data[coin]=previous+[r for r in rows if not previous or r[0]>previous[-1][0]]
+                  validate(data[coin])
+                  time.sleep(1.05)
+              if len(data)<12:raise ValueError("Zu wenige EUR-Märkte mit ausreichender Historie")
+              return data,excluded
+          def validate(b):
+              if not b or any(t%86400 or min(o,c)<=0 or v<0 or not all(math.isfinite(x) for x in (o,c,v)) for t,o,c,v in b) or any(y[0]-x[0]!=86400 for x,y in zip(b,b[1:])):
+                  raise ValueError("Ungültige oder lückenhafte Kurse")
+
+          def aligned(data):
+              start=max(b[0][0] for b in data.values());end=min(b[-1][0] for b in data.values())
+              if int(time.time()//86400)*86400-end>2*86400:raise ValueError("Tageskurse nicht aktuell")
+              b={k:[r for r in v if start<=r[0]<=end] for k,v in data.items()}
+              if len(next(iter(b.values())))<600:raise ValueError("Nicht genug gemeinsame Daten")
+              return b
+
+          def features(b,i):
+              c=[r[2] for r in b[i-59:i+1]]
+              changes=[y/x-1 for x,y in zip(c,c[1:])]
+              vol=st.pstdev(changes[-30:])
+              mom=c[-1]/c[-31]-1; trend=c[-1]/st.fmean(c)-1
+              r=[1,changes[-1]*15,mom*2,trend*2,vol*15]
+              return [max(-2,min(2,x)) for x in r],mom,trend,vol
+          WINDOWS={3:60,6:90,7:100}
+          def forecasts(b):
+              out={}; history=[]; inputs={};hits={j:[] for j in WINDOWS}
+              for i in range(59,len(b)):
+                  x,mom,trend,vol=features(b,i)
+                  inputs[i]=x
+                  if i-4 in inputs:
+                      outcome=b[i][1]/b[i-3][1]-1
+                      history.append((inputs[i-4],max(-.12,min(.12,outcome))))
+                      for j in WINDOWS:
+                          p=out[i-3][0][j]
+                          if p and outcome:hits[j].append(int(p*outcome>0))
+                  distances=[(sum((u-v)**2 for u,v in zip(z,x)),k,y) for k,(z,y) in enumerate(history[-100:])]
+                  preds={}
+                  for j,w in WINDOWS.items():
+                      near=sorted(distances[-w:])[:12]
+                      preds[j]=sum(y for _,_,y in near)/12 if len(history)>=w else 0
+                  out[i+1]=(preds,mom,trend,vol,len(history),{j:sum(h)/len(h) if h else None for j,h in hits.items()})
+              return out
+
+          def fresh():return dict(cash=CAP,pos={},path=[CAP],dates=[],cost=0.,dd=0.,peak=CAP,log=[])
+          def advance(a,b,i,target,final=False):
+              pos=a["pos"];d=day(next(iter(b.values()))[i][0])
+              def sell(k):
+                  mid=pos.pop(k); cash=mid*(1-SLIP)*(1-FEE)
+                  a["cash"]+=cash;a["cost"]+=mid-cash;a["log"].append([d,k,"Verkauf",round(cash,4),round(mid-cash,4)])
+              for k in list(pos):
+                  pos[k]*=b[k][i][1]/b[k][i-1][2]
+                  if k not in target:sell(k)
+              for k in target:
+                  if k not in pos:
+                      budget=min(a["cash"],a["path"][-1]*(.3/len(target) if len(target)>3 else .1))
+                      if budget>1e-8:
+                          mid=budget/((1+FEE)*(1+SLIP));pos[k]=mid;a["cash"]-=budget;a["cost"]+=budget-mid
+                          a["log"].append([d,k,"Kauf",round(budget,4),round(budget-mid,4)])
+              for k in list(pos):
+                  pos[k]*=b[k][i][2]/b[k][i][1]
+                  if final:sell(k)
+              value=a["cash"]+sum(pos.values());a["peak"]=max(a["peak"],value)
+              a["dd"]=max(a["dd"],1-value/a["peak"]);a["path"].append(value);a["dates"].append(d)
+
+          def score(a):
+              p=a["path"][-61:];peak=p[0];dd=0
+              for v in p:peak=max(peak,v);dd=max(dd,1-v/peak)
+              return p[-1]/p[0]-1-.5*dd
+          def signals(b,fc,start):
+              books={j:fresh() for j in (1,2,3,6,7)}
+              n=len(next(iter(b.values())));result={};choice=5
+              for i in range(start,n+1):
+                  cand={5:[],4:list(b)}
+                  for j in books:
+                      if (i-start)%7: cand[j]=list(books[j]["pos"]);continue
+                      if j==1:
+                          valid=[k for k in b if fc[k][i][2]>0 and fc[k][i][1]>.01]
+                          key=lambda k:fc[k][i][2]
+                      elif j==2:
+                          valid=[k for k in b if fc[k][i][1]>.02 and fc[k][i][2]>0]
+                          key=lambda k:fc[k][i][1]
+                      else:
+                          valid=[k for k in b if fc[k][i][0][j]>2*(FEE+SLIP)+.2*fc[k][i][3]*math.sqrt(3) and fc[k][i][2]>0]
+                          key=lambda k:fc[k][i][0][j]
+                      cand[j]=sorted(valid,key=key,reverse=True)[:3]
+                  if i-start>=60 and (i-start)%7==0:
+                      choice=max(books,key=lambda j:score(books[j]))
+                      if score(books[choice])<=0:choice=5
+                  cand[0]=cand[choice]
+                  result[i]=[cand,choice]
+                  if i<n:
+                      for j,a in books.items():advance(a,b,i,cand[j])
+              return result
+
+          def calculate(data,saved):
+              b=aligned(data);keys=list(b);n=len(b[keys[0]]);st0=n-365
+              fc={k:forecasts(v) for k,v in b.items()}
+              picks=signals(b,fc,163)
+              rows=[]
+              for j in range(len(RULES)):
+                  a=fresh()
+                  for i in range(st0,n):advance(a,b,i,picks[i][0][j],i==n-1)
+                  rows.append(dict(name=RULES[j],net=a["path"][-1]-CAP,dd=a["dd"],cost=a["cost"],orders=len(a["log"]),path=a["path"]))
+              latest=day(b[keys[0]][-1][0]);dates=[day(r[0]) for r in b[keys[0]]]
+              a=saved or dict(**fresh(),launch=day(time.time()),through=latest,next=[])
+              if a["through"] not in dates:raise ValueError("Depotstand fehlt im Archiv")
+              for i in range(dates.index(a["through"])+1,n):
+                  if dates[i]<=a["launch"]:continue
+                  target=a["next"] if i==dates.index(a["through"])+1 else picks[i][0][0]
+                  advance(a,b,i,target)
+              a["through"]=latest;a["next"]=picks[n][0][0]
+              model=picks[n][1] if picks[n][1] in WINDOWS else 3
+              meta=[dict(coin=k,price=b[k][-1][2],pred=fc[k][n][0][model],mom=fc[k][n][1],vol=fc[k][n][3],updates=fc[k][n][4],accuracy=fc[k][n][5][model],signal="Halten" if k in a["pos"] and k in a["next"] else "Kauf" if k in a["next"] else "Verkauf" if k in a["pos"] else "Abwarten") for k in keys]
+              return dict(window=WINDOWS[model],asof=latest,start=dates[st0],rows=rows,live=a,markets=meta,choice=RULES[picks[n][1]],checked=datetime.now(timezone.utc).isoformat()),a
+
+          def main():
+              root=Path("data");root.mkdir(exist_ok=True)
+              file=root/"state.json"
+              old=json.loads(file.read_text()) if file.exists() else {}
+              bars=old.get("bars",{})
+              cutoff=int(time.time()//86400)*86400
+              if not bars or min(v[-1][0] for v in bars.values())<cutoff-86400:
+                  bars,excluded=fetch(bars)
+              else:excluded=old.get("excluded",[])
+              for v in bars.values():validate(v)
+              report,account=calculate(bars,old.get("account"))
+              report["excluded"]=[k for k in COINS if k not in bars]
+              def dump(p,obj):p.write_text(json.dumps(obj,separators=(",",":"),allow_nan=False),encoding="utf-8")
+              dump(file,dict(bars=bars,account=account,excluded=report["excluded"]))
+              Path("site").mkdir(exist_ok=True)
+              dump(Path("site/report.json"),report)
+              print("Completed",report["asof"],len(report["markets"]),"markets")
+          if __name__=="__main__":main()
+          PYTHON
+          mkdir -p site
+          cat > site/index.html <<'HTML'
+          <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lucy Trading Lab · Krypto</title><style>
+          :root{color-scheme:dark;--bg:#0e151f;--panel:#172331;--line:#2c3d4d;--muted:#a2b8c8;--accent:#79dfca}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eaf1f6;font:15px system-ui,sans-serif}main{max-width:1220px;margin:auto;padding:28px 20px 60px}header,.toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}h1{font-size:30px;margin:6px 0}h2{font-size:18px;margin:22px 0 12px}small,.muted{color:var(--muted)}.badge{color:var(--accent);font-weight:600}button,select{background:#213647;border:1px solid #3d5969;padding:11px 15px;border-radius:8px;color:#eaf1f6;font:inherit;cursor:pointer}button.active{background:var(--accent);color:#103128} .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:17px}.value{font-size:26px;font-weight:700;margin:8px 0;font-variant-numeric:tabular-nums}.positive{color:var(--accent)}.negative{color:#ff9797}.panel{margin:14px 0}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:10px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}th{color:var(--muted);font-size:12px}canvas{width:100%;height:265px;display:block}details{color:var(--muted);line-height:1.55}summary{cursor:pointer;color:#eaf1f6}hr{border:0;border-bottom:1px solid var(--line);margin:18px 0}#error{color:#ff9797}#content[hidden]{display:none}@media(max-width:600px){main{padding:16px 12px}.value{font-size:22px}}</style></head>
+          <body><main><header><div><div class="badge">LUCY / V9 · KRYPTOSIMULATION</div><h1>Lucy Trading Lab</h1></div><div id="status" class="muted">Lade Bericht …</div></header><hr><p id="error"></p><section id="content" hidden><div class="toolbar"><div><button id="back" class="active">12-Monats-Rücktest</button> <button id="live">Laufendes Testdepot</button></div><select id="rule"></select></div><div class="cards" id="cards"></div><div class="panel"><div class="toolbar"><b id="period"></b><small>Türkis: Depot · Grau: 10.000 €</small></div><canvas id="chart" aria-label="Diagramm Depotwert"></canvas></div><p id="note" class="muted"></p><h2>Strategievergleich · 365 Tage</h2><div class="panel scroll"><table><thead><tr><th>Strategie</th><th>Netto</th><th>Rendite</th><th>Max. Rückgang</th><th>Kosten</th><th>Orders</th></tr></thead><tbody id="comparison"></tbody></table></div><h2>Marktbeobachtung und Lernstand</h2><p class="muted" id="choice"></p><div class="panel scroll"><table><thead><tr><th>Coin</th><th>Schlusskurs EUR</th><th>30-Tage-Trend</th><th>Schwankung/Tag</th><th>Lernupdates</th><th>Richtungstreffer</th><th>Modellsignal*</th></tr></thead><tbody id="markets"></tbody></table></div><h2>Buchungen im laufenden Testdepot</h2><div class="panel scroll"><table><thead><tr><th>Datum UTC</th><th>Coin</th><th>Aktion</th><th>Betrag</th><th>Kosten</th></tr></thead><tbody id="orders"></tbody></table></div><details><summary>So lernt Lucy – Daten, Regeln und Grenzen</summary><p>Kraken EUR-Tageskerzen, ausschließlich abgeschlossene Tage. Stündliche automatische Prüfung; neue Lerninformationen erst nach Abschluss neuer Tageskerzen. Drei Modelle verwenden die letzten 60, 90 oder 100 Tage mit bekannten Ergebnissen. Jedes schätzt die nächste Bewegung über drei Tage aus zwölf ähnlichen Situationen anhand von Tagesrendite, Momentum, Trend und Schwankung. Zur Berechnung der Merkmale kommen ältere Kurse hinzu. Treffer werden erst bei verfügbaren Folgekursen gewertet. Trendfolge, Momentum und alle drei Lernmodelle werden parallel simuliert. Die adaptive Regel entscheidet alle sieben Tage anhand der letzten 60 Tage (Nettorendite minus halber maximaler Rückgang); bei nicht positivem Score bleibt sie in bar. Einstieg höchstens 10 % des Depotwerts je Position, maximal drei Positionen; Werte dürfen danach durch Kursbewegungen abweichen. Benchmark „Halten“ startet mit insgesamt 30 % Krypto. Keine Hebelwirkung, kein Shorting.</p><p>Modellkosten: 0,40 % Gebühr und 0,10 % Kursabweichung je Ausführung. Historische Rücktests rechnen zum nächsten Eröffnungskurs und schließen Positionen am Testende. Das laufende Depot ist eine nachträgliche Simulation auf Basis der Tageskerzen, keine Echtzeit-Ausführung; offene Positionen werden ohne zukünftige Verkaufskosten bewertet. *Signale sind rein virtuelle Modellziele, keine Anlageempfehlungen. 8 % jährlich sind ein Vergleichsziel, keine Zusage. Vergangene Ergebnisse und Richtungstreffer sind keine Gewinnprognose. Rücktest nutzt heute verfügbare Coins (Auswahlverzerrung möglich), modellierte Kosten, keine Steuern oder tatsächliche Liquiditätsprüfung. Modell kann schlechter werden.</p><p id="excluded"></p></details></section></main>
+          <script>
+          const $=id=>document.getElementById(id), euro=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n), pct=n=>(100*n).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' %', cl=n=>n<0?'negative':'positive';let d,mode='back';
+          function draw(values){let c=$('chart'),w=c.clientWidth,h=c.clientHeight,scale=devicePixelRatio||1;c.width=w*scale;c.height=h*scale;let x=c.getContext('2d');x.scale(scale,scale);let min=Math.min(10000,...values),max=Math.max(10000,...values);if(max-min<20){min-=10;max+=10}let left=86,right=w-12,top=12,bottom=h-20,yy=v=>bottom-(v-min)/(max-min)*(bottom-top);x.font='12px system-ui';for(let i=0;i<5;i++){let v=min+(max-min)*i/4,y=yy(v);x.strokeStyle='#344656';x.beginPath();x.moveTo(left,y);x.lineTo(right,y);x.stroke();x.fillStyle='#a2b8c8';x.fillText(euro(v),2,y+4)}x.setLineDash([5,4]);x.strokeStyle='#9caeb9';x.beginPath();x.moveTo(left,yy(10000));x.lineTo(right,yy(10000));x.stroke();x.setLineDash([]);x.strokeStyle='#79dfca';x.lineWidth=2;x.beginPath();values.forEach((v,i)=>{let a=left+(right-left)*i/Math.max(1,values.length-1);i?x.lineTo(a,yy(v)):x.moveTo(a,yy(v))});x.stroke()}
+          function render(){let a=d.live,r=mode==='back'?d.rows[+$('rule').value]:{path:a.path,net:a.path.at(-1)-10000,dd:a.dd,cost:a.cost,orders:a.log.length};$('rule').disabled=mode!=='back';$('back').classList.toggle('active',mode==='back');$('live').classList.toggle('active',mode==='live');let cards=[['Depotwert',euro(r.path.at(-1)),''],['Netto nach Kosten',euro(r.net),pct(r.net/10000),cl(r.net)],['Maximaler Rückgang',pct(r.dd),'Auf Tagesbasis'],['Modellkosten',euro(r.cost),r.orders+' Ausführungen'],['Jahresziel: +8 %',euro(800),mode==='back'?(r.net>=800?'Ziel erreicht':'Es fehlen '+euro(800-r.net)):'Vergleichswert pro Jahr']];$('cards').innerHTML=cards.map(([l,v,s,c])=>'<div class="card"><small>'+l+'</small><div class="value '+(c||'')+'">'+v+'</div><small>'+s+'</small></div>').join('');$('period').textContent=mode==='back'?d.start+' bis '+d.asof+' (UTC)':'Teststart '+a.launch+' · '+a.dates.length+' abgeschlossene Testtage';$('note').textContent=mode==='back'?'Rücktest, nicht tatsächlich erzielte Rendite.':'Virtuelles Depot ab Projektstart · Jahresziel erst nach zwölf Monaten vergleichbar. Barbestand: '+euro(a.cash);draw(r.path)}
+          async function load(){try{let res=await fetch('report.json',{cache:'no-store'});if(!res.ok)throw Error('Bericht nicht verfügbar');d=await res.json();$('content').hidden=false;$('error').textContent='';$('status').textContent='Letzte Prüfung: '+new Date(d.checked).toLocaleString('de-DE')+' · Schlusskurstag (UTC): '+d.asof;let current=$('rule').value;$('rule').innerHTML=d.rows.map((r,i)=>'<option value="'+i+'">'+r.name+'</option>').join('');$('rule').value=current||'0';$('choice').textContent=d.markets.length+' EUR-Märkte · Adaptive Regel: '+d.choice+' · Trefferquote für '+d.window+' Tage · tägliche Neuberechnung, wöchentliche Auswahl';$('comparison').innerHTML=d.rows.map(r=>'<tr><td>'+r.name+'</td><td class="'+cl(r.net)+'">'+euro(r.net)+'</td><td>'+pct(r.net/10000)+'</td><td>'+pct(r.dd)+'</td><td>'+euro(r.cost)+'</td><td>'+r.orders+'</td></tr>').join('');$('markets').innerHTML=d.markets.map(m=>'<tr><td>'+m.coin+'</td><td>'+m.price.toLocaleString('de-DE',{maximumSignificantDigits:7})+'</td><td>'+pct(m.mom)+'</td><td>'+pct(m.vol)+'</td><td>'+m.updates+'</td><td>'+(m.accuracy===null?'–':pct(m.accuracy))+'</td><td>'+m.signal+'</td></tr>').join('');$('orders').innerHTML=d.live.log.length?d.live.log.slice().reverse().slice(0,200).map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+euro(r[3])+'</td><td>'+euro(r[4])+'</td></tr>').join(''):'<tr><td colspan="5">Noch keine simulierten Buchungen.</td></tr>';$('excluded').textContent='Nicht verfügbare oder zu kurze Historie: '+(d.excluded.join(', ')||'keine');render()}catch(e){$('error').textContent='Kein aktueller Bericht: '+e.message+'. Bitte GitHub Actions prüfen.'}}
+          $('back').onclick=()=>{mode='back';render()};$('live').onclick=()=>{mode='live';render()};$('rule').onchange=render;window.addEventListener('resize',()=>{if(d)render()});load();setInterval(load,60000);
+          </script></body></html>
+          HTML
+          python3 engine.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update simulated market history"
+            git push
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Publish report
+        id: deploy
+        uses: actions/deploy-pages@v4
