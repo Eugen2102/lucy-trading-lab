@@ -1,38 +1,38 @@
-name: Lucy Trading Lab
-on:
-  push:
-    paths: ['.github/workflows/lucy.yml']
-  workflow_dispatch:
-  schedule:
-    - cron: '17 * * * *'
-permissions:
-  contents: write
-  pages: write
-  id-token: write
-concurrency:
-  group: lucy
-  cancel-in-progress: false
-jobs:
-  simulation:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Simulate and update public report
-        run: |
+Name: Lucy Trading LabLucy Trading Lab
+Lucy Trading Lab CAP=10.000.:
+      Pfade: 
+    Pfade: ['.github/workflows/lucy.yml']
+  Workflow_Versand:
+  Zeitplan:
+    - Cron: '17 * * * *'
+Berechtigungen:
+  Inhalieren: schreiber
+  Seiten: schreiber
+  ID-Token: schreiber
+Parallelität:
+  Gruppe: Lucy
+  In Beschäftigung stornieren: falsch
+Jobs:
+  Simulation:
+    anläufe: ubuntu-latest
+    Timeout-Minuten: 12
+    Umwelt:
+      Name: GitHub-Seiten
+      URL: ${{ Schritte.deploy.outputs.page_url }}
+    Schritte:
+      - Verwendet: Aktionen/checkout@v4
+      - Name: Öffentliche Berichte simulieren und aktuell
+        laufen: |
           set -e
           cat > engine.py <<'PYTHON'
-          """Lucy V9.1: historical and forward paper trading only. No private API, no orders."""
-          import json, math, statistics as st, time, sys, os
-          from pathlib import Path
-          from datetime import datetime, timezone, timedelta
-          from urllib.request import urlopen, Request
-          from urllib.parse import urlencode
+          """Lucy V9.1: Nur historischer und Terminpapierhandel. Keine private API, keine Bewertungen."""
+          importiere JSON, Mathematik, Statistik als st, Zeit, System, Betriebssystem
+          von pathlib importieren Pfad
+          von datetime importiere datetime, Zeitzone, timedelta
+          von urllib.request importiere urlopen, Anfrage
+          von urllib.parse URL-Code importieren
 
-          COINS="BTC ETH SOL XRP ADA LTC SUI AVAX NEAR APT SEI LINK DOT RENDER ARB OP DOGE PEPE BONK WIF SHIB".split()
+          COINS="BTC ETH SOL XRP ADA LTC SUI AVAX IN DER NÄHE VON APT SEI LINK DOT RENDER ARB OP DOGE PEPE BONK WIF SHIB".split()
           CAP=10000.
           FEE=.004
           SLIP=.001
