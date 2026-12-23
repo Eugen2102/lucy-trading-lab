@@ -21,6 +21,8 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Simulate and update public report
         run: |
           set -e
@@ -388,6 +390,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      - name: Allow Pages artifact registration
+        run: sleep 15
       - name: Publish report
         id: deploy
         uses: actions/deploy-pages@v4
