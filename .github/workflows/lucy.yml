@@ -184,6 +184,60 @@ jobs:
               meta=[dict(coin=k,price=b[k][-1][2],pred=fc[k][n][0][model],mom=fc[k][n][1],vol=fc[k][n][3],updates=fc[k][n][4],accuracy=fc[k][n][5][model],signal="Halten" if k in a["pos"] and k in a["next"] else "Kauf" if k in a["next"] else "Verkauf" if k in a["pos"] else "Abwarten") for k in keys]
               return dict(window=WINDOWS[model],asof=latest,start=dates[st0],rows=rows,live=a,markets=meta,choice=RULES[picks[n][1]],checked=datetime.now(timezone.utc).isoformat()),a
 
+          def compare12(saved,b,fc,now,end):
+              import copy
+              start=next(iter(b.values()))[0][0]
+              state=copy.deepcopy(saved) if saved else dict(launch=now,first=((now+899)//900)*900,end=end,books=[
+                  dict(**fresh(),name=name,next=[],basis={},losses=0,pause=0,orders=0,steps=0,blocks=0,pauses=0)
+                  for name in ('Kontrolle','Trendfilter','Ausbruch')])
+              idx=(state['end']-start)//900
+              n=len(next(iter(b.values())))
+              if not 165<=idx<=n:raise ValueError('Archivlücke')
+              for i in range(idx,n+1):
+                  t=start+i*900
+                  scores={k:st.median(fc[k][i][0].values()) for k in b}
+                  for j,a in enumerate(state['books']):
+                      if i>idx and t-900>=state['first']:
+                          if (set(a['pos'])|set(a['next']))-set(b):raise ValueError('Kurslücke bei Position')
+                          m=len(a['log'])
+                          advance(a,b,i-1,a['next'])
+                          a['steps']+=1
+                          a['dates'][-1]=t
+                          for trade in a['log'][m:]:
+                              trade[0]=t-900
+                              a['orders']+=1
+                              _,k,side,amount,_=trade
+                              if side=='Kauf':a['basis'][k]=amount
+                              else:
+                                  gain=amount-a['basis'].pop(k)
+                                  a['losses']=a['losses']+1 if gain<0 else 0
+                                  if j and a['losses']>=2:
+                                      a['pause']=t+86400
+                                      a['pauses']+=1
+                                      a['losses']=0
+                          a['log']=a['log'][-40:]
+                          a['path']=a['path'][-501:]
+                          a['dates']=a['dates'][-500:]
+                      if not j:
+                          valid=[k for k in b if fc[k][i][2]>0 and scores[k]>(0 if k in a['pos'] else 2*(FEE+SLIP))]
+                          a['next']=sorted(valid,key=scores.get,reverse=True)[:3]
+                          continue
+                      keep=[k for k in a['pos'] if fc[k][i][2]>0 and scores[k]>0]
+                      choices=[]
+                      for k in b:
+                          if k in a['pos'] or fc[k][i][2]<=0 or scores[k]<=2*(FEE+SLIP):continue
+                          closes=[r[2] for r in b[k][i-21:i]]
+                          distance=sum(abs(y-x) for x,y in zip(closes,closes[1:]))
+                          efficiency=(closes[-1]-closes[0])/distance if distance else 0
+                          hurdle=(1+FEE)*(1+SLIP)/((1-FEE)*(1-SLIP))-1+.005
+                          if t<a['pause'] or scores[k]<=hurdle or efficiency<.3 or (j==2 and closes[-1]<=max(closes[:-1])):
+                              if i>idx:a['blocks']+=1
+                              continue
+                          choices.append(k)
+                      a['next']=(keep+sorted(choices,key=scores.get,reverse=True))[:3]
+              state['end']=end
+              return state
+
           def intraday(minutes,keys,account,now,v11_context=None):
               step=minutes*60
               end=now//step*step
@@ -237,6 +291,12 @@ jobs:
               a['end']=end
               if v11_context is not None:
                   try:
+                      v11_context['lab']=compare12(v11_context['lab'],b,fc,now,end)
+                      print('V12 OK',end,v11_context['lab']['books'][0]['steps'])
+                  except Exception as ex:
+                      print('::warning::V12',str(ex))
+                      v11_context['issue']=True
+                  try:
                       if len(ohlc)<min(12,len(keys)):raise ValueError('Zu wenige vollständige OHLC-Reihen')
                       v11_context['account']=lucy_v11.update(ohlc,fc,v11_context['account'],now,end)
                       v11_context['error']=''
@@ -277,8 +337,10 @@ jobs:
               report["excluded"]=[k for k in COINS if k not in bars]
               def dump(p,obj):p.write_text(json.dumps(obj,separators=(",",":"),allow_nan=False),encoding="utf-8")
               prior=old.get("account",{}).get("through")
-              v11_context=dict(account=old.get('v11'),error='')
+              v11_context=dict(account=old.get('v11'),error='',lab=old.get('v12'))
               report['race']=race(root,list(bars),v11_context)
+              report['v12']=v11_context.pop('lab')
+              report['problem12']=v11_context.pop('issue',False) or bool(report['race'][1]['error'])
               report['v11']=v11_context
               if not v11_context['account'] and not v11_context['error']:
                   v11_context['error']='V11 wartet auf die nächste vollständige 15-Minuten-Kerze.'
@@ -288,14 +350,30 @@ jobs:
               report["runId"]=int(os.getenv("GITHUB_RUN_ID","0"))
               report["previousDay"]=prior
               report["newDays"]=(datetime.fromisoformat(report["asof"])-datetime.fromisoformat(prior)).days if prior else None
-              dump(file,dict(bars=bars,account=account,excluded=report["excluded"],v11=v11_context["account"]))
+              dump(file,dict(bars=bars,account=account,excluded=report["excluded"],v11=v11_context["account"],v12=report["v12"]))
               Path("site").mkdir(exist_ok=True)
               dump(Path("site/report.json"),report)
               print("Completed",report["asof"],len(report["markets"]),"markets")
           if __name__=="__main__":main()
           PYTHON
           mkdir -p site
-          cp dashboard/index.html site/index.html
+          python3 - <<'DASH'
+          from pathlib import Path
+          src=Path('dashboard/index.html').read_text()
+          panel="""<section class="panel" id="compare12"></section>"""
+          js="""function render12(){
+           const box=$('compare12'),s=data.v12;
+           if(!s){box.textContent='V12 · Warten auf vollständige 15-Minuten-Kurse.';return}
+           const date=t=>new Date(t*1000).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+           const net=a=>a.path.at(-1)-10000;
+           const base=net(s.books[0]);
+           box.innerHTML='<h3>V12 · Kosten und Handelsfilter</h3><p class="muted tiny">Seit '+date(s.launch)+' · Stand '+date(s.end)+' · je 10.000 € · '+s.books[0].steps+' abgeschlossene 15-Minuten-Schritte</p>'+(data.problem12?'<p>Vergleich pausiert. Kursdaten oder Berechnung prüfen.</p>':'')+'<div style="overflow:auto"><table style="min-width:645px;width:100%"><thead><tr><th>Regel</th><th>Netto</th><th>Zur Kontrolle</th><th>Kosten</th><th>Orders</th><th>Max. Rückgang</th></tr></thead><tbody>'+s.books.map((a,i)=>'<tr><td>'+esc(a.name)+'</td><td>'+signed(net(a))+'</td><td>'+(i?signed(net(a)-base):'–')+'</td><td>'+euro(a.cost)+'</td><td>'+a.orders+'</td><td>'+pct(a.dd)+'</td></tr>').join('')+'</tbody></table></div>'+s.books.slice(1).map(a=>'<p class="tiny">'+esc(a.name)+' · '+a.blocks+' blockierte Signale · '+a.pauses+' Pausen · '+(a.pause>s.end?'Kaufpause bis '+date(a.pause):'Filter aktiv')+'</p>').join('')+'<details><summary>Wie wird verglichen?</summary><p>Die Kontrolle wiederholt die bisherige 15-Minuten-Regel ab dem gemeinsamen Start. Beide Varianten verlangen die modellierten Kosten für Kauf und Verkauf plus 0,5 Prozentpunkte Puffer. Über 20 Intervalle muss der Nettoanstieg mindestens 30 % der gesamten Kursbewegung betragen. Die Ausbruchsregel verlangt zusätzlich ein neues Hoch der Schlusskurse. Positionen mit positiver Trend- und Modellprognose bleiben im Depot. Nach zwei Verlustverkäufen in Folge pausieren neue Käufe der jeweiligen Variante für 24 Stunden. Verkäufe bleiben möglich.</p><p>Netto enthält simulierte Kosten. Offene Positionen werden ohne spätere Verkaufskosten bewertet. Unterschied zur Kontrolle in Euro. Keine Echtgeldorders.</p></details>';
+          }
+          """
+          assert src.count('function render(){')==1 and src.count('<section class="panel"><div class="headrow"><h3>Alle fünf Testdepots')==1
+          src=src.replace('<section class="panel"><div class="headrow"><h3>Alle fünf Testdepots',panel+'<section class="panel"><div class="headrow"><h3>Bisherige fünf Testdepots').replace('function render(){',js+'function render(){\n if(data)render12();').replace('V11.1 · Dein Krypto-Testlabor','V12 · Dein Krypto-Testlabor')
+          Path('site/index.html').write_text(src)
+          DASH
           python3 -m unittest discover -s tests -p test_v11.py -v
           python3 engine.py
           git config user.name "github-actions[bot]"
