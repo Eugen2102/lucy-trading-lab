@@ -15,7 +15,7 @@ concurrency:
 jobs:
   simulation:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 14
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -374,10 +374,180 @@ jobs:
           """
           assert src.count('function render(){')==1 and src.count('<section class="panel"><div class="headrow"><h3>Alle fünf Testdepots')==1
           src=src.replace('<section class="panel"><div class="headrow"><h3>Alle fünf Testdepots',panel+'<section class="panel"><div class="headrow"><h3>Bisherige fünf Testdepots').replace('function render(){',js+'function render(){\n if(data)render12();').replace('V11.1 · Dein Krypto-Testlabor','V12 · Dein Krypto-Testlabor')
+          ui="""function render13(){
+           const node=$('learn13'),x=data.learn;
+           if(!x){node.textContent='V13 · Warte auf vollständige Tageskurse. Die bisherigen Depots laufen separat.';return}
+           const a=x.live,r=x.report,base=r.scenarios[1],gain=z=>z.value-10000;
+           const line=(name,v)=>'<tr><td>'+esc(name)+'</td><td class="'+cls(gain(v))+'">'+signed(gain(v))+'</td><td>'+pct(gain(v)/10000)+'</td><td>'+euro(v.cost)+'</td><td>'+pct(v.dd)+'</td><td>'+v.orders+'</td></tr>';
+           const table=rows=>'<div style="overflow:auto"><table style="width:100%;min-width:630px"><thead><tr><th>Variante</th><th>Netto</th><th>Rendite</th><th>Kosten</th><th>Max. Rückgang</th><th>Orders</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+           node.innerHTML='<div class="headrow"><h3>V13 · Lernendes Tagesdepot</h3><span class="muted tiny">Simulation seit '+esc(x.created)+'</span></div>'+
+           (data.learnError?'<p class="bad">Aktualisierung fehlgeschlagen. Letzter gespeicherter Stand.</p>':'')+
+           '<div class="metric-grid">'+metric('Depotwert',euro(a.value))+metric('Netto nach Kosten',signed(gain(a)),cls(gain(a)))+metric('Max. Rückgang',pct(a.dd))+'</div>'+
+           '<p><b>'+esc(r.choice)+'</b> · '+a.orders+' Ausführungen · '+a.steps+' Testtage</p><p class="muted tiny">'+x.keys.length+' EUR-Märkte · '+r.count+' Regeln · Kurse bis '+esc(r.asof)+' UTC · tägliche Bewertung, Auswahl montags</p>'+
+           '<h3>365-Tage-Rücktest der automatischen Auswahl</h3><p class="tiny muted">'+esc(r.start)+' bis '+esc(r.asof)+' · '+r.updates+' wöchentliche Entscheidungen mit damals bekannten Daten. Historische Simulation, kein Guthaben.</p>'+
+           table(r.scenarios.map((z,i)=>line(['Günstig · 0,35 %','Standard · 0,50 %','Stress · 0,70 %'][i],z)).join(''))+
+           '<p class="tiny muted">Geschätzte Kosten pro Ausführung. Standardrendite '+pct(gain(base)/10000)+' gegenüber 8 % Jahresziel.</p>'+
+           '<details><summary>Die fünf aktuell bestbewerteten Regeln</summary><p class="tiny muted">Sortiert nach der schwächsten risikobereinigten Bewertung über 60, 90 und 100 Tage. Die Tabelle zeigt die historischen 365-Tage-Ergebnisse der einzelnen Regeln. Diese Rangliste ist rückblickend ausgewählt.</p>'+
+           table(r.top.map((z,i)=>line((i+1)+'. '+z.name,z)).join(''))+'</details>'+
+           '<details><summary>Wie lernt das Depot?</summary><p>Die Regeln kombinieren Kursanstieg über 3 bis 60 Tage, Mindestanstieg, Gewichtung der Schwankung und Abstand der Neuauswahl. Direkt bedeutet ohne Gewichtung, moderat und defensiv dämpfen schwankungsreiche Coins stärker. Bis zu drei Positionen mit je 10 % beim Kauf.</p><p>Jeden Montag nach UTC-Schluss zählt in jedem Zeitfenster die Rendite nach Standardkosten minus der Hälfte des maximalen Rückgangs. Nur wenn die beste Regel in allen drei Fenstern positiv bewertet ist, wird sie ausgewählt. Sonst bleibt der Zielbestand leer. Ein Signal vom Montag gilt frühestens für die simulierte Eröffnung am Mittwoch. Fehlende Live-Entscheidungen werden nicht nachträglich erfunden.</p><p>Die drei historischen Varianten verwenden dieselben Signale mit 0,25 / 0,40 / 0,40 % Modellgebühr und 0,10 / 0,10 / 0,30 % Kursabweichung je Ausführung. Keine Steuern oder künftigen Verkaufskosten offener Positionen. Heute verfügbare Märkte und viele Regeltests können die Ergebnisse verzerren. Gehandelt wird nur virtuell.</p><p>'+esc(x.keys.join(' · '))+'</p></details>';
+          }
+          """
+          src=src.replace('V12 · Dein Krypto-Testlabor','V13 · Dein Krypto-Testlabor').replace('<section class="panel hero" id="home-hero">','<section class="panel" id="learn13"></section><section class="panel hero" id="home-hero">').replace('function render12(){',ui+'function render12(){').replace('if(data)render12();','if(data){render12();render13();}')
+          assert 'id="learn13"' in src and 'render13();' in src
           Path('site/index.html').write_text(src)
           DASH
           python3 -m unittest discover -s tests -p test_v11.py -v
+          cat > learn.py <<'LEARN'
+          """Forward-only simulated selection. No trading endpoints."""
+          from engine import api,validate,day
+          import json,time,math,statistics as st,itertools,copy
+          from pathlib import Path
+          DAY=86400
+          CAP=10000.
+          COSTS=[(.0025,.001),(.004,.001),(.004,.003)]
+          RULES=list(itertools.product((3,7,14,21,30,60),(0,.01,.025,.05,.10),(0,.5,1),(1,3,7,14)))
+          EXTRA="DOGE XLM BCH ETC ATOM FIL UNI AAVE ALGO ICP GRT XTZ EOS FLOW KSM COMP CRV MANA SAND CHZ LDO INJ IMX FET TRX EGLD MKR POL QNT LRC DASH ZEC BAT SNX MINA ENS YFI KAVA ZRX DYDX SUSHI UMA GALA FLR HBAR RUNE AR AXS STX JASMY".split()
+          def collect(base,old):
+              end=min(v[-1][0] for v in base.values())
+              pairs=api('AssetPairs')
+              names={v.get('wsname'):k for k,v in pairs.items()}
+              keys=old['keys'] if old else list(base)+EXTRA
+              out={};deadline=time.monotonic()+210
+              for k in keys:
+                  if len(out)==50:break
+                  try:
+                      if k in base:rows=base[k][-600:]
+                      else:
+                          pair=names.get(k+'/EUR') or (names.get('XDG/EUR') if k=='DOGE' else None)
+                          if not pair:raise ValueError('Kein Markt')
+                          if time.monotonic()>deadline:break
+                          time.sleep(1.1)
+                          raw=api('OHLC',pair=pair,interval=1440)
+                          data=next(v for x,v in raw.items() if x!='last')[:-1]
+                          rows=[[int(r[0]),float(r[1]),float(r[4]),float(r[6])] for r in data if int(r[0])<=end][-600:]
+                      validate(rows)
+                      if len(rows)!=600 or rows[-1][0]!=end:raise ValueError('Historie')
+                      out[k]=rows
+                  except Exception as exc:
+                      print('V13 skipped',k,str(exc)[:80])
+              if len(out)<20 or (old and list(out)!=keys):raise ValueError('Unvollständige Marktdaten')
+              return out
+          def book():
+              return dict(cash=CAP,pos={},value=CAP,peak=CAP,dd=0.,cost=0.,orders=0)
+          def trade(a,b,i,target,fee,final=False):
+              f,s=fee
+              def sell(k,p):
+                  gross=a['pos'].pop(k)*p
+                  paid=gross*(1-s)*(1-f)
+                  a['cash']+=paid;a['cost']+=gross-paid;a['orders']+=1
+              for k in list(a['pos']):
+                  if k not in target:sell(k,b[k][i][1])
+              for k in target:
+                  if k not in a['pos']:
+                      budget=min(a['cash'],a['value']*.1)
+                      mid=budget/((1+s)*(1+f))
+                      a['pos'][k]=mid/b[k][i][1]
+                      a['cash']-=budget;a['cost']+=budget-mid;a['orders']+=1
+              if final:
+                  for k in list(a['pos']):sell(k,b[k][i][2])
+              a['value']=a['cash']+sum(q*b[k][i][2] for k,q in a['pos'].items())
+              a['peak']=max(a['value'],a['peak'])
+              a['dd']=max(a['dd'],1-a['value']/a['peak'])
+          def label(r):
+              if r is None:return 'Barreserve'
+              l,h,p,w=RULES[r]
+              return f'{l} T · > {h*100:g} % · '+['direkt','moderat','defensiv'][int(p*2)]+f' · {w} T'
+          def prepare(b):
+              ref=next(iter(b.values()))
+              n=len(ref)
+              plans=[{} for _ in RULES]
+              # At close i, plan for open i+2. No trading at an open already passed.
+              for i in range(60,n):
+                  t=ref[i][0]//DAY
+                  vol={k:max(.001,st.pstdev([v[j][2]/v[j-1][2]-1 for j in range(i-19,i+1)])) for k,v in b.items()}
+                  cache={}
+                  for r,(l,h,p,w) in enumerate(RULES):
+                      if t%w and i>60:
+                          plans[r][i]=plans[r][i-1];continue
+                      if (l,p) not in cache:
+                          m={k:v[i][2]/v[i-l][2]-1 for k,v in b.items()}
+                          cache[l,p]=sorted(m.items(),key=lambda x:-x[1]/vol[x[0]]**p)
+                      plans[r][i]=tuple(k for k,mom in cache[l,p] if mom>h)[:3]
+              return plans
+          def simulate(b,targets,start,end,fees):
+              a=book();path=[CAP]
+              for i in range(start,end):
+                  trade(a,b,i,targets[i-2],fees)
+                  path.append(a['value'])
+              return a,path
+          def score(path,i):
+              marks=[]
+              for window in (60,90,100):
+                  p=path[i-window:i+1]
+                  peak=p[0];dd=0
+                  for x in p:
+                      peak=max(peak,x);dd=max(dd,1-x/peak)
+                  marks.append(p[-1]/p[0]-1-dd*.5)
+              return min(marks)
+          def train(b):
+              ref=next(iter(b.values()));n=len(ref);start=n-365
+              plans=prepare(b)
+              paths=[simulate(b,p,76,n,COSTS[1])[1] for p in plans]
+              def ranking(i):
+                  return sorted(range(len(paths)),key=lambda r:-score(paths[r],i-75))
+              chosen={};updates=0;rule=None
+              for i in range(start-8,n):
+                  if (ref[i][0]//DAY+3)%7==0:
+                      best=ranking(i)[0]
+                      rule=best if score(paths[best],i-75)>0 else None
+                      if i>=start:updates+=1
+                  chosen[i]=rule
+              adaptive={i:plans[r][i] if r is not None else () for i,r in chosen.items()}
+              def summary(targets,fees):
+                  a,_=simulate(b,targets,start,n,fees)
+                  return {k:a[k] for k in ('value','cost','dd','orders')}
+              top=[]
+              for r in ranking(n-1)[:5]:
+                  top.append(dict(name=label(r),score=score(paths[r],n-76),**summary(plans[r],COSTS[1])))
+              return dict(start=day(ref[start][0]),asof=day(ref[-1][0]),count=len(RULES),updates=updates,top=top,
+                  scenarios=[summary(adaptive,f) for f in COSTS],choice=label(chosen[n-1]),target=adaptive[n-1])
+          def update(b,old):
+              ref=next(iter(b.values()));end=ref[-1][0]
+              report=train(b)
+              a=copy.deepcopy(old['live']) if old else dict(**book(),first=end+2*DAY,last=end,queue={},steps=0)
+              if a['last']<ref[0][0] or a['last']>end:raise ValueError('Zeitlücke')
+              for i,row in enumerate(ref):
+                  t=row[0]
+                  if t>a['last'] and t>=a['first']:
+                      # No retroactive orders after downtime. Keep current holdings.
+                      trade(a,b,i,a['queue'].pop(str(t),list(a['pos'])),COSTS[1])
+                      a['steps']+=1
+              a['last']=end
+              a['queue'][str(end+2*DAY)]=list(report['target'])
+              return dict(keys=list(b),live=a,report=report,created=day(end+DAY) if not old else old['created'])
+          def main():
+              report=Path('site/report.json')
+              doc=json.loads(report.read_text())
+              path=Path('data/learning.json')
+              previous=json.loads(path.read_text()) if path.exists() else None
+              try:
+                  if not previous or previous['report']['asof']!=doc['asof']:
+                      b=collect(json.loads(Path('data/state.json').read_text())['bars'],previous)
+                      current=update(b,previous)
+                      if current['report']['asof']!=doc['asof']:raise ValueError('Kursdatum')
+                      path.write_text(json.dumps(current,allow_nan=False))
+                      previous=current
+                  print('V13 OK',json.dumps(previous,ensure_ascii=False),flush=True)
+              except Exception as e:
+                  print('::warning::V13',str(e)[:160])
+                  doc['learnError']=True
+              doc['learn']=previous
+              report.write_text(json.dumps(doc,allow_nan=False))
+          if __name__=='__main__':main()
+          LEARN
           python3 engine.py
+          python3 learn.py
+          if test -f data/learning.json; then git add data/learning.json; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/state.json
