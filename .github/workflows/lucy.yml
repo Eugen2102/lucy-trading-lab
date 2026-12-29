@@ -415,6 +415,75 @@ jobs:
           """
           src=src.replace('V13 · Dein Krypto-Testlabor','V14 · Dein Krypto-Testlabor').replace('<section class="panel" id="learn13">','<section class="panel" id="exp14"></section><section class="panel" id="learn13">').replace('function render13(){',ui14+'function render13(){').replace('render12();render13();','render12();render13();show14();')
           assert 'id="exp14"' in src and 'show14();' in src
+          home="""<div class="panel status"><div><h3 id="work-title"></h3><p id="checked"></p><p class="tiny muted">Lucy prüft die Kurse automatisch. Geplant alle 15 Minuten, Verzögerungen möglich. Du musst nichts drücken.</p></div><div><button id="refresh" class="btn">Bericht laden</button><div class="tiny muted" id="clock"></div></div></div>
+          <section class="panel" id="overview"></section>
+          <section class="panel"><h2>Welche Strategie lag wann vorn?</h2>
+          <p class="muted">Netto nach Kosten · je 30 Tage mit 10.000 € Startwert. Die Mitte markiert 0 €. Links steht Verlust, rechts Gewinn.</p>
+          <div id="podium"></div>
+          <details><summary>Wie liest man den Vergleich?</summary><p>Trend setzt auf gestiegene Kurse, Erholung auf eine Gegenbewegung nach Verlusten und Ausbruch auf neue Hochs. Lucy wählt pro Strategie die stärkste Regel der vorherigen 60 Tage nach Ertrag und Risiko. Erst danach prüft sie alle drei für die nächsten 30 Tage. Bar bleibt bei 0 €.</p><p>Die beste Strategie steht erst im Nachhinein fest. Im 90-Tage-Depot entscheidet Lucy vor jeder Runde und nimmt das Restguthaben mit. Deshalb können die Eurobeträge abweichen.</p></details></section>
+          <details class="panel"><summary>Alle Trainingsrunden und Handelsregeln</summary><div id="exp14"></div></details>
+          <details class="panel"><summary>Laufendes Tagesdepot und Lernfortschritt</summary><div id="learn13"></div></details>
+          <details class="panel"><summary>Kosten und Handelsfilter im Vergleich</summary><div id="compare12"></div></details>
+          </section>
+          """
+          src=src[:src.index('<div class="page-head">')]+home+src[src.index('<section id="view-depots"'):]
+          src=src.replace('</style>',"""
+          #clock{font-variant-numeric:tabular-nums;margin-top:6px}
+          #podium article{border-top:1px solid var(--line);padding:16px 0}
+          #podium header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+          #podium .barrow{display:grid;grid-template-columns:6em 1fr 7em;align-items:center;font-size:clamp(12px,2vw,15px);gap:6px;padding:4px 0;font-variant-numeric:tabular-nums}
+          .barrail{background:var(--panel2);height:16px;position:relative;border-radius:4px}
+          .barrail:after{content:'';position:absolute;left:50%;height:100%;border-left:1px solid var(--muted)}
+          .barrail i{position:absolute;height:100%;border-radius:3px}
+          .barrow b{text-align:right;white-space:nowrap}
+          #overview .metric-grid{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+          #view-home>details summary{cursor:pointer;font-weight:600}
+          #view-home>details[open]>div{margin-top:16px}
+          </style>""")
+          js=r"""
+          let nextFetch=0, timer;
+          const shortDay=d=>d.split('-').reverse().join('.');
+          function refreshStatus(){
+           if(!data)return;
+           const age=Math.floor((Date.now()-Date.parse(data.checked))/60000);
+           const issues=[data.v14error&&'90-Tage-Test',data.learnError&&'Tagesdepot',data.problem12&&'Kostenvergleich',data.v11?.error&&'Risikodepot',...data.race.filter(x=>x.error).map(x=>x.minutes+' Min.')].filter(Boolean);
+           const stale=age>=60||age< -2||!Number.isFinite(age);
+           const title=stale?'Datenstand prüfen':issues.length?'Teilweise aktualisiert':'Bericht aktualisiert';
+           $('work-title').innerHTML='<span class="dot '+(stale||issues.length?'warn':'')+'"></span>'+title+' · Lauf #'+num(data.run);
+           $('checked').textContent='Letzte Prüfung '+dateTime(data.checked)+' Uhr'+(age>=0?' · vor '+age+' Min.':'')+(issues.length?' · Daten fehlen oder verzögert bei '+issues.join(', '):'')+(age>=60?' · Seit mindestens einer Stunde kein neuer Bericht.':'');
+          }
+          function clock(){
+           if(view!=='home')return;
+           $('clock').textContent=loading?'Bericht wird geladen …':'Seite prüft in '+Math.max(0,Math.ceil((nextFetch-Date.now())/1000))+' s';
+          }
+          function renderHome(){
+           refreshStatus();clock();
+           const z=data.v14, box=$('overview'),chart=$('podium');
+           if(!z){box.textContent='90-Tage-Test noch nicht verfügbar';chart.textContent='Vergleich ausstehend';return}
+           const a=z.summary, due=new Date(Date.parse(z.end)+30*86400000).toISOString().slice(0,10);
+           box.innerHTML='<div class="headrow"><h2>90-Tage-Test</h2><span class="muted">'+shortDay(z.start)+' – '+shortDay(z.end)+'</span></div>'+
+           '<p>'+num(z.total)+' Varianten geprüft · '+z.markets+' Märkte · '+z.rounds.length+' Runden abgeschlossen</p>'+
+           '<div class="metric-grid">'+metric('Netto nach Kosten',signed(a.net),cls(a.net))+metric('Rendite',pct(a.net/cap),cls(a.net))+metric('Max. Rückgang',pct(a.dd))+metric('Endwert',euro(cap+a.net))+'</div>'+
+           '<p class="tiny muted">Neuer Test nach 30 weiteren Tagesschlüssen, frühestens nach dem '+shortDay(due)+' (UTC). Bis dahin bleibt das Ergebnis gleich. Die Kursprüfung läuft davon unabhängig.</p>';
+           if(!z.rounds.every(r=>r.families?.length)){chart.textContent='Der Strategievergleich fehlt im letzten Bericht.';return}
+           const names=['Trend','Erholung','Ausbruch'],scale=Math.max(1,...z.rounds.flatMap(r=>r.families.map(f=>Math.abs(f.net))));
+           chart.innerHTML=z.rounds.map((r,i)=>{
+           const rows=r.families.map(f=>({...f,name:names[f.model[0]]}));
+           const best=Math.max(0,...rows.map(f=>f.net));
+           const leaders=rows.filter(f=>f.net===best).map(f=>f.name);
+           if(!best)leaders.push('Bar');
+           return '<article><header><strong>'+shortDay(r.start)+' – '+shortDay(r.end)+'</strong><span class="good">'+(leaders.length>1?'Gleichauf':'Vorn')+' · '+leaders.join(' / ')+' · '+signed(best)+'</span></header>'+
+           rows.map(f=>{
+           const width=50*Math.abs(f.net)/scale;
+           return '<div class="barrow"><span>'+f.name+'</span><div class="barrail"><i style="left:'+(f.net<0?50-width:50)+'%;width:'+width+'%;background:var(--'+(f.net<0?'red':'green')+')"></i></div><b class="'+cls(f.net)+'">'+signed(f.net)+'</b></div>'
+           }).join('')+'<p class="tiny">Vorab gewählt · '+(r.model?names[r.model[0]]:'Bar')+' · im fortlaufenden Test '+signed(r.net)+' · '+r.orders+' Ausführungen</p>'+
+           '<details><summary class="tiny muted">Versuche und Kosten · Runde '+(i+1)+'</summary>'+rows.map(f=>'<p class="tiny">'+f.name+' · '+num(f.tried)+' Varianten · '+f.orders+' Ausführungen · '+euro(f.cost)+' Kosten · '+pct(f.dd)+' max. Rückgang</p>').join('')+'</details></article>'
+           }).join('');
+          }
+          """
+          src=src[:src.index('function refreshStatus(){')]+js+src[src.index('function drawChart('):]
+          src=src.replace('V14 · Dein','V14.1 · Dein').replace('V11 · Risiko','Risiko').replace('V12 · ','').replace('V13 · ','').replace('V14 · 90-Tage-Lerntest','90-Tage-Lerntest')
+          src=src.replace("finally{loading=false;","finally{loading=false;clearTimeout(timer);nextFetch=Date.now()+60000;timer=setTimeout(load,60000);clock();").replace('setInterval(load,60000);','setInterval(clock,1000);')
           Path('site/index.html').write_text(src)
           DASH
           python3 -m unittest discover -s tests -p test_v11.py -v
@@ -635,6 +704,14 @@ jobs:
                   rounds.append(dict(start=day(ref[start][0]),end=day(ref[start+29][0]),attempts=len(scored),trace=trace,
                       model=use,training=training,net=round(account['value']-before,2),cost=round(account['cost']-cost,2),
                       orders=account['orders']-orders))
+                  # Independent comparisons never feed into training or the running account.
+                  families=[]
+                  for style in range(3):
+                      pool=[r for r in scored if r[0]==style]
+                      if pool:
+                          rule=max(pool,key=lambda r:scored[r][0])
+                          families.append(dict(model=rule,tried=len(pool),**result(replay(rule,start,start+30,book()))))
+                  rounds[-1]['families']=families
               return dict(rounds=rounds,markets=len(b),summary=result(account),total=sum(x['attempts'] for x in rounds),
                           start=rounds[0]['start'],end=rounds[-1]['end'],hit=account['value']>=10800)
           def main():
@@ -644,13 +721,13 @@ jobs:
               old=json.loads(saved.read_text()) if saved.exists() else None
               try:
                   # Keep each result fixed. Train again only after 30 additional closed days.
-                  if not old or (daystamp(doc['asof'])-daystamp(old['end'])).days>=30:
+                  if not old or not old['rounds'][0].get('families') or (daystamp(doc['asof'])-daystamp(old['end'])).days>=30:
                       base=json.loads(Path('data/state.json').read_text())['bars']
                       if not doc.get('learn') or doc.get('learnError'):raise ValueError('Tagesdaten fehlen')
                       b=collect(base,doc['learn'])
                       z=experiment(b)
                       if z['end']!=doc['asof']:raise ValueError('Datum')
-                      z['history']=((old.get('history',[])+[dict(end=old['end'],net=old['summary']['net'])]) if old else [])[-24:]
+                      z['history']=((old.get('history',[])+[dict(end=old['end'],net=old['summary']['net'])]) if old and old['end']!=z['end'] else (old or {}).get('history',[]))[-24:]
                       saved.write_text(json.dumps(z,allow_nan=False))
                       old=z
                   print('V14 OK',old['total'],old['summary'])
