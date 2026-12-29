@@ -394,6 +394,27 @@ jobs:
           """
           src=src.replace('V12 · Dein Krypto-Testlabor','V13 · Dein Krypto-Testlabor').replace('<section class="panel hero" id="home-hero">','<section class="panel" id="learn13"></section><section class="panel hero" id="home-hero">').replace('function render12(){',ui+'function render12(){').replace('if(data)render12();','if(data){render12();render13();}')
           assert 'id="learn13"' in src and 'render13();' in src
+          ui14="""function show14(){
+           const box=$('exp14'),z=data.v14;
+           if(!z){box.textContent='90-Tage-Test · Daten noch nicht verfügbar';return}
+           const a=z.summary;
+           const rule=r=>r?['Trend','Erholung','Ausbruch'][r[0]]+' · '+r[1]+' T · Schwelle '+r[2]+' % · alle '+r[3]+' T · max. '+r[4]+' Coins · Risiko-Gewichtung '+['aus','mittel','stark'][r[5]]+' · Trendfilter '+(r[6]?r[6]+' T':'aus'):'Barreserve';
+           const rows=z.rounds.map((r,i)=>'<tr><td>'+r.start+' – '+r.end+'</td><td>'+signed(r.training.net)+'</td><td class="'+cls(r.net)+'">'+signed(r.net)+'</td><td>'+euro(r.cost)+'</td><td>'+r.orders+'</td></tr>').join('');
+           const details=z.rounds.map((r,i)=>'<p><b>Runde '+(i+1)+'</b> · '+esc(rule(r.model))+'</p><p class="tiny muted">Trainingsnetto der jeweils führenden Regel je Generation (nach Risiko bewertet)</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:5px">'+r.trace.map((v,j)=>'<span class="tiny">'+(j+1)+'. '+signed(v)+'</span>').join('')+'</div>').join('');
+           box.innerHTML='<div class="headrow"><h3>V14 · 90-Tage-Lerntest</h3><span class="tiny muted">Historische Simulation</span></div>'+
+           (data.v14error?'<p class="bad">Aktualisierung fehlgeschlagen. Letzter gespeicherter Test.</p>':'')+
+           '<p class="tiny muted">'+z.start+' – '+z.end+' · '+z.markets+' Märkte · '+num(z.total)+' Regeltests · 3 abgeschlossene Prüfrunden</p>'+
+           '<div class="metric-grid">'+metric('Netto nach Kosten',signed(a.net),cls(a.net))+metric('Rendite in 90 Tagen',pct(a.net/10000),cls(a.net))+metric('Max. Rückgang',pct(a.dd))+'</div>'+
+           '<p><b>'+(z.hit?'8-%-Ziel im Rücktest erreicht':'Zum 8-%-Ziel fehlen '+euro(800-a.net))+'</b></p><p class="muted tiny">10.000 € Startwert · '+euro(10000+a.net)+' Endwert · '+euro(a.cost)+' Modellkosten · '+a.orders+' Ausführungen</p>'+
+           '<div style="overflow:auto"><table style="width:100%;min-width:570px"><thead><tr><th>Prüfzeitraum</th><th>Training 60 T</th><th>Prüfung 30 T</th><th>Kosten 30 T</th><th>Orders</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+           '<p class="tiny muted">Nur die drei Prüfungen zählen zum Ergebnis. Das Training startet jeweils mit 10.000 €. In der Prüfung wird das Guthaben fortgeschrieben. Kein Zugriff auf Echtgeld oder andere Testdepots.</p>'+
+           '<details><summary>Was hat Lucy ausprobiert?</summary>'+details+'</details>'+
+           '<details><summary>Wie wird gelernt?</summary><p>Vor jedem Prüfmonat trainiert Lucy mit den 60 vorangegangenen Tagen. 16 Generationen mit je 64 Varianten verändern unter anderem Signale, Schwellenwerte und Haltedauer. Die zwölf stärksten Kandidaten liefern neue Varianten. Zusätzlich werden zufällige Regeln getestet. Auswahl nach Nettorendite minus halbem maximalen Rückgang. Bei nicht positivem Wert bleibt das Kapital in bar.</p><p>Die gewählte Regel bleibt 30 Tage unverändert. Eingaben reichen bis zwei Tage vor der simulierten Ausführung. 10 % pro Kauf, bis zu drei Positionen. 0,40 % Gebühr und 0,10 % Kursabweichung je Ausführung, Verkauf zum Ende jeder Runde. Die drei Prüfmonate werden nicht zur Nachoptimierung derselben Runde verwendet. Das Modell nutzt heute verfügbare Märkte. Ein historischer Treffer garantiert keine zukünftige Rendite.</p><p>Nach 30 weiteren abgeschlossenen Tagen wird das Fenster verschoben. Aufeinanderfolgende 90-Tage-Tests überschneiden sich.</p></details>'+
+           (z.history?.length?'<details><summary>Vorherige Tests</summary>'+z.history.map(h=>'<p>'+h.end+' · '+signed(h.net)+'</p>').join('')+'</details>':'');
+          }
+          """
+          src=src.replace('V13 · Dein Krypto-Testlabor','V14 · Dein Krypto-Testlabor').replace('<section class="panel" id="learn13">','<section class="panel" id="exp14"></section><section class="panel" id="learn13">').replace('function render13(){',ui14+'function render13(){').replace('render12();render13();','render12();render13();show14();')
+          assert 'id="exp14"' in src and 'show14();' in src
           Path('site/index.html').write_text(src)
           DASH
           python3 -m unittest discover -s tests -p test_v11.py -v
@@ -547,6 +568,103 @@ jobs:
           LEARN
           python3 engine.py
           python3 learn.py
+          cat > train14.py <<'LEARN14'
+          """Chronological 90-day paper test with three sealed 30-day rounds."""
+          import random,math,statistics as st, json
+          from pathlib import Path
+          from learn import book,trade,COSTS,collect,day,DAY,CAP
+
+          def result(a):
+              return dict(net=round(a['value']-CAP,2),dd=a['dd'],cost=round(a['cost'],2),orders=a['orders'])
+          def experiment(b):
+              ref=next(iter(b.values()))
+              n=len(ref)
+              assert n>=220 and all([x[0] for x in v]==[x[0] for x in ref] for v in b.values())
+              rng=random.Random(1401)
+              # Signal uses only closes through two days before simulated execution.
+              ranks={}
+              def pick(i,r):
+                  style,look,threshold,rebalance,hold,power,trend=r
+                  key=(i,style,look,power,trend)
+                  if key not in ranks:
+                      h=i-2
+                      choices=[]
+                      for k,v in b.items():
+                          c=v[h][2]
+                          if trend and c<=v[h-trend][2]:continue
+                          speed=c/v[h-look][2]-1
+                          if style==1:speed=-speed
+                          if style==2:speed=c/max(v[z][2] for z in range(h-look,h))-1
+                          if speed<=0:continue
+                          risk=vol[k,h]**(power*.5)
+                          choices.append((speed/risk,k,speed))
+                      ranks[key]=sorted(choices,reverse=True)
+                  return tuple(k for _,k,x in ranks[key] if x>threshold/100)[:hold]
+              vol={(k,h):max(.001,st.pstdev([v[j][2]/v[j-1][2]-1 for j in range(h-13,h+1)])) for k,v in b.items() for h in range(n-152,n-2)}
+              def replay(r,start,end,a):
+                  for i in range(start,end):
+                      tgt=pick(i,r) if r and (i-start)%r[3]==0 else tuple(a['pos'])
+                      trade(a,b,i,tgt,COSTS[1],i==end-1)
+                  return a
+              space=[range(3),(2,3,5,7,10,14,21,30,45,60),(0,1,2,3,5,8,10,15),(1,2,3,5,7,10,14),(1,2,3),(0,1,2),(0,7,21,45)]
+              def sample():return tuple(rng.choice(x) for x in space)
+              def mutate(r):
+                  child=list(r)
+                  for q in rng.sample(range(7),rng.choice((1,2,3))):child[q]=rng.choice(space[q])
+                  return tuple(child)
+              account=book();rounds=[];elite=[]
+              for start in range(n-90,n,30):
+                  scored={};trace=[]
+                  for generation in range(16):
+                      batch=list(elite) if generation==0 else []
+                      seen=set(batch)
+                      while len(batch)<64:
+                          r=mutate(rng.choice(elite)) if elite and rng.random()<.70 else sample()
+                          if r not in scored and r not in seen:
+                              batch.append(r);seen.add(r)
+                      for r in batch:
+                          a=replay(r,start-60,start,book())
+                          scored[r]=(a['value']/CAP-1-.5*a['dd'],result(a))
+                      elite=sorted(scored,key=lambda r:scored[r][0],reverse=True)[:12]
+                      trace.append(scored[elite[0]][1]['net'])
+                  best=elite[0]
+                  score,training=scored[best]
+                  use=best if score>0 else None
+                  before=account['value'];cost=account['cost'];orders=account['orders']
+                  replay(use,start,start+30,account)
+                  rounds.append(dict(start=day(ref[start][0]),end=day(ref[start+29][0]),attempts=len(scored),trace=trace,
+                      model=use,training=training,net=round(account['value']-before,2),cost=round(account['cost']-cost,2),
+                      orders=account['orders']-orders))
+              return dict(rounds=rounds,markets=len(b),summary=result(account),total=sum(x['attempts'] for x in rounds),
+                          start=rounds[0]['start'],end=rounds[-1]['end'],hit=account['value']>=10800)
+          def main():
+              report=Path('site/report.json')
+              doc=json.loads(report.read_text())
+              saved=Path('data/experiment14.json')
+              old=json.loads(saved.read_text()) if saved.exists() else None
+              try:
+                  # Keep each result fixed. Train again only after 30 additional closed days.
+                  if not old or (daystamp(doc['asof'])-daystamp(old['end'])).days>=30:
+                      base=json.loads(Path('data/state.json').read_text())['bars']
+                      if not doc.get('learn') or doc.get('learnError'):raise ValueError('Tagesdaten fehlen')
+                      b=collect(base,doc['learn'])
+                      z=experiment(b)
+                      if z['end']!=doc['asof']:raise ValueError('Datum')
+                      z['history']=((old.get('history',[])+[dict(end=old['end'],net=old['summary']['net'])]) if old else [])[-24:]
+                      saved.write_text(json.dumps(z,allow_nan=False))
+                      old=z
+                  print('V14 OK',old['total'],old['summary'])
+              except Exception as e:
+                  print('::warning::V14',str(e)[:180])
+                  doc['v14error']=True
+              doc['v14']=old
+              report.write_text(json.dumps(doc,allow_nan=False))
+          from datetime import date
+          daystamp=date.fromisoformat
+          if __name__=='__main__':main()
+          LEARN14
+          python3 train14.py
+          if test -f data/experiment14.json; then git add data/experiment14.json; fi
           if test -f data/learning.json; then git add data/learning.json; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
