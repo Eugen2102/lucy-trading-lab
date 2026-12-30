@@ -416,7 +416,7 @@ jobs:
           src=src.replace('V13 · Dein Krypto-Testlabor','V14 · Dein Krypto-Testlabor').replace('<section class="panel" id="learn13">','<section class="panel" id="exp14"></section><section class="panel" id="learn13">').replace('function render13(){',ui14+'function render13(){').replace('render12();render13();','render12();render13();show14();')
           assert 'id="exp14"' in src and 'show14();' in src
           home="""<div class="panel status"><div><h3 id="work-title"></h3><p id="checked"></p><p class="tiny muted">Lucy prüft die Kurse automatisch. Geplant alle 15 Minuten, Verzögerungen möglich. Du musst nichts drücken.</p></div><div><button id="refresh" class="btn">Bericht laden</button><div class="tiny muted" id="clock"></div></div></div>
-          <section class="panel" id="overview"></section>
+          <section class="panel" id="bot15"></section><section class="panel" id="overview"></section>
           <section class="panel"><h2>Welche Strategie lag wann vorn?</h2>
           <p class="muted">Netto nach Kosten · je 30 Tage mit 10.000 € Startwert. Die Mitte markiert 0 €. Links steht Verlust, rechts Gewinn.</p>
           <div id="podium"></div>
@@ -443,10 +443,23 @@ jobs:
           js=r"""
           let nextFetch=0, timer;
           const shortDay=d=>d.split('-').reverse().join('.');
+          function renderBot(){
+           const box=$('bot15'), b=data.bot;
+           if(!b){box.textContent=data.botError?'Lernlauf fehlgeschlagen. Automatischer Neuversuch beim nächsten Abruf.':'Lernbot wartet auf Tageskurse.';return}
+           const j=b.journal.at(-1),a=b.live,goal=x=>esc(x.target.join(', ')||'Barreserve');
+           box.innerHTML='<div class="headrow"><h2>Lucy · Lernbot</h2><strong class="good">Lerntag '+num(b.days)+' · '+shortDay(j.asof)+'</strong></div>'+
+           (data.botError?'<p class="bad">Aktualisierung fehlgeschlagen. Letzter gespeicherter Stand.</p>':'')+
+           '<p>'+j.tested+' Varianten in '+j.trace.length+' Generationen geprüft. Bei jedem neuen Tagesschluss entwickelt Lucy die zehn stärksten Trainingsregeln weiter.</p>'+
+           '<div class="metric-grid">'+metric('Training · 90 Tage',signed(j.train.net),cls(j.train.net))+metric('Prüfung · 30 Tage',signed(j.check.net),cls(j.check.net))+metric('Testdepot · netto',signed(j.net),cls(j.net))+metric('Depot · max. Rückgang',pct(a.dd))+'</div>'+
+           '<p><b>Plan für '+shortDay(j.execution)+' (UTC) · '+goal(j)+'</b> — '+esc(j.reason)+(j.reason==='Beide Tests positiv'&&!j.target.length?' · Kein Signal über der Schwelle':'')+'</p>'+
+           '<p class="tiny muted">Training und Prüfung sind Rücktests mit je 10.000 €. Das separate virtuelle Depot startet bei 10.000 € und zählt nur vorab geplante Simulationen. Bisher '+a.orders+' Ausführungen · '+euro(a.cost)+' Modellkosten.</p>'+
+           '<details><summary>Lerntagebuch · letzte '+b.journal.length+' Läufe</summary>'+b.journal.slice().reverse().map(x=>'<p><b>'+shortDay(x.asof)+'</b> · '+x.tested+' Tests · Training '+signed(x.train.net)+' · Prüfung '+signed(x.check.net)+' · Depot '+signed(x.net)+'</p><p class="tiny muted">'+esc(x.reason)+' · Ziel '+goal(x)+' · Gewichte '+x.rule.slice(0,5).join(' / ')+' · Schwelle '+x.rule[5]+' · max. '+x.rule[6]+' Coins</p>').join('')+'</details>'+
+           '<details><summary>Wie entwickelt Lucy ihre Regeln?</summary><p>Lucy kombiniert und verändert Gewichte für Kursbewegungen über 1, 5 und 20 Tage, Schwankung und Abstand zum 14-Tage-Hoch. Sie verändert auch Kaufschwelle und Anzahl der Positionen. Dazu kommen Zufallsvarianten.</p><p>Sie bewertet den Nettogewinn abzüglich der Hälfte des maximalen prozentualen Rückgangs in Euro vom Startwert. Nur die beste Trainingsregel kommt in die anschließende 30-Tage-Prüfung. Bei negativem oder neutralem Trainingswert oder Prüfnetto plant Lucy Barreserve. Die Zeitfenster überlappen von Tag zu Tag.</p><p>Planung nach Tagesschluss, Umsetzung zur übernächsten Tageseröffnung. Pro neuem Kauf 10 % des Depotwerts, maximal drei Positionen. Je Ausführung 0,4 % Gebühren und 0,1 % Kursabweichung. Offene Positionen zum Schlusskurs ohne künftige Verkaufskosten.</p></details>';
+          }
           function refreshStatus(){
            if(!data)return;
            const age=Math.floor((Date.now()-Date.parse(data.checked))/60000);
-           const issues=[data.v14error&&'90-Tage-Test',data.learnError&&'Tagesdepot',data.problem12&&'Kostenvergleich',data.v11?.error&&'Risikodepot',...data.race.filter(x=>x.error).map(x=>x.minutes+' Min.')].filter(Boolean);
+           const issues=[data.botError&&'Lernbot',data.v14error&&'90-Tage-Test',data.learnError&&'Tagesdepot',data.problem12&&'Kostenvergleich',data.v11?.error&&'Risikodepot',...data.race.filter(x=>x.error).map(x=>x.minutes+' Min.')].filter(Boolean);
            const stale=age>=60||age< -2||!Number.isFinite(age);
            const title=stale?'Datenstand prüfen':issues.length?'Teilweise aktualisiert':'Bericht aktualisiert';
            $('work-title').innerHTML='<span class="dot '+(stale||issues.length?'warn':'')+'"></span>'+title+' · Lauf #'+num(data.run);
@@ -457,11 +470,11 @@ jobs:
            $('clock').textContent=loading?'Bericht wird geladen …':'Seite prüft in '+Math.max(0,Math.ceil((nextFetch-Date.now())/1000))+' s';
           }
           function renderHome(){
-           refreshStatus();clock();
+           refreshStatus();clock();renderBot();
            const z=data.v14, box=$('overview'),chart=$('podium');
            if(!z){box.textContent='90-Tage-Test noch nicht verfügbar';chart.textContent='Vergleich ausstehend';return}
            const a=z.summary, due=new Date(Date.parse(z.end)+30*86400000).toISOString().slice(0,10);
-           box.innerHTML='<div class="headrow"><h2>90-Tage-Test</h2><span class="muted">'+shortDay(z.start)+' – '+shortDay(z.end)+'</span></div>'+
+           box.innerHTML='<div class="headrow"><h2>V14 · 90-Tage-Vergleich</h2><span class="muted">'+shortDay(z.start)+' – '+shortDay(z.end)+'</span></div>'+
            '<p>'+num(z.total)+' Varianten geprüft · '+z.markets+' Märkte · '+z.rounds.length+' Runden abgeschlossen</p>'+
            '<div class="metric-grid">'+metric('Netto nach Kosten',signed(a.net),cls(a.net))+metric('Rendite',pct(a.net/cap),cls(a.net))+metric('Max. Rückgang',pct(a.dd))+metric('Endwert',euro(cap+a.net))+'</div>'+
            '<p class="tiny muted">Neuer Test nach 30 weiteren Tagesschlüssen, frühestens nach dem '+shortDay(due)+' (UTC). Bis dahin bleibt das Ergebnis gleich. Die Kursprüfung läuft davon unabhängig.</p>';
@@ -482,7 +495,7 @@ jobs:
           }
           """
           src=src[:src.index('function refreshStatus(){')]+js+src[src.index('function drawChart('):]
-          src=src.replace('V14 · Dein','V14.1 · Dein').replace('V11 · Risiko','Risiko').replace('V12 · ','').replace('V13 · ','').replace('V14 · 90-Tage-Lerntest','90-Tage-Lerntest')
+          src=src.replace('V14 · Dein','V15 · Dein').replace('V11 · Risiko','Risiko').replace('V12 · ','').replace('V13 · ','').replace('V14 · 90-Tage-Lerntest','90-Tage-Lerntest')
           src=src.replace("finally{loading=false;","finally{loading=false;clearTimeout(timer);nextFetch=Date.now()+60000;timer=setTimeout(load,60000);clock();").replace('setInterval(load,60000);','setInterval(clock,1000);')
           Path('site/index.html').write_text(src)
           DASH
@@ -623,6 +636,7 @@ jobs:
               try:
                   if not previous or previous['report']['asof']!=doc['asof']:
                       b=collect(json.loads(Path('data/state.json').read_text())['bars'],previous)
+                      Path('daily-cache.json').write_text(json.dumps(b))
                       current=update(b,previous)
                       if current['report']['asof']!=doc['asof']:raise ValueError('Kursdatum')
                       path.write_text(json.dumps(current,allow_nan=False))
@@ -741,6 +755,101 @@ jobs:
           if __name__=='__main__':main()
           LEARN14
           python3 train14.py
+          cat > bot.py <<'BOT15'
+          """Evolutionary paper bot. Persist training-only parents and dated future decisions."""
+          from learn import book,trade,COSTS,collect,day,DAY,CAP
+          from pathlib import Path
+          import math,random,json,copy,statistics,time
+
+          def evolve(b,old,now):
+              rows=next(iter(b.values()))
+              n=len(rows)
+              t=rows[-1][0]
+              if n<160 or any(len(v)!=n or any(x[0]!=t-(n-1-i)*DAY or min(x[1:3])<=0 for i,x in enumerate(v)) for v in b.values()):
+                  raise ValueError('Kursreihe')
+              if old and (old['keys']!=list(b) or t<=old['last'] or old['last']<rows[0][0]):raise ValueError('Zeitfolge')
+              features={}
+              for i in range(n-122,n):
+                  features[i]=[]
+                  for k,v in b.items():
+                      c=v[i][2]
+                      momentum=[math.log(c/v[i-j][2])/math.sqrt(j) for j in (1,5,20)]
+                      risk=statistics.pstdev(math.log(v[j][2]/v[j-1][2]) for j in range(i-13,i+1))
+                      high=math.log(c/max(x[2] for x in v[i-14:i]))
+                      features[i].append((k,*momentum,risk,high))
+              def decide(r,i):
+                  a,b1,c,d,e,h,limit=r
+                  scores=[(a*x+b1*y+c*z+d*w+e*u,k) for k,x,y,z,w,u in features[i]]
+                  return [k for s,k in sorted(scores,reverse=True)[:limit] if s>h/100]
+              def trial(r,start,end):
+                  a=book()
+                  for i in range(start,end):
+                      trade(a,b,i,decide(r,i-2),COSTS[1],i==end-1)
+                  return dict(net=round(a['value']-CAP,2),dd=a['dd'],orders=a['orders'],cost=round(a['cost'],2))
+              # Seed depends only on the date. Parents never come from the validation scores.
+              rng=random.Random(t)
+              parents=[tuple(x) for x in old['parents']] if old else []
+              domain=[range(-4,5)]*5+[range(1,31),range(1,4)]
+              scores={};trace=[]
+              for generation in range(12):
+                  batch=parents[:] if generation==0 else []
+                  while len(batch)<48:
+                      r=[rng.choice(g) for g in domain]
+                      if parents and rng.random()<.78:
+                          p,q=rng.choices(parents,k=2)
+                          child=[rng.choice(pair) for pair in zip(p,q)]
+                          for j in rng.sample(range(7),rng.randint(1,3)):child[j]=r[j]
+                          r=child
+                      r=tuple(r)
+                      if any(r[:5]) and r not in scores and r not in batch:batch.append(r)
+                  for r in batch:
+                      a=trial(r,n-120,n-30)
+                      scores[r]=(a['net']-.5*CAP*a['dd'],a)
+                  parents=sorted(scores,key=lambda r:scores[r][0],reverse=True)[:10]
+                  trace.append(scores[parents[0]][1]['net'])
+              winner=parents[0]
+              score,train=scores[winner]
+              check=trial(winner,n-30,n)
+              reason=('Training zu schwach' if score<=0 else 'Prüfung ohne Gewinn' if check['net']<=0 else 'Beide Tests positiv')
+              target=decide(winner,n-1) if score>0 and check['net']>0 else []
+              live=copy.deepcopy(old['live']) if old else dict(**book(),queue={})
+              if old:
+                  for i,row in enumerate(rows):
+                      if row[0]>old['last']:
+                          trade(live,b,i,live['queue'].pop(str(row[0]),list(live['pos'])),COSTS[1])
+              execution=t+2*DAY
+              if execution<=now:raise ValueError('Kurse zu alt für Planung')
+              live['queue'][str(execution)]=target
+              entry=dict(asof=day(t),rule=winner,train=train,check=check,reason=reason,target=target,execution=day(execution),
+                         tested=len(scores),net=round(live['value']-CAP,2),trace=trace)
+              return dict(last=t,keys=list(b),live=live,parents=parents,days=(old or {}).get('days',0)+1,
+                          journal=((old or {}).get('journal',[])+[entry])[-365:])
+          def main():
+              report=Path('site/report.json')
+              doc=json.loads(report.read_text())
+              path=Path('data/evolution15.json')
+              state=json.loads(path.read_text()) if path.exists() else None
+              try:
+                  if not state or day(state['last'])!=doc['asof']:
+                      if not doc.get('learn') or doc.get('learnError'):raise ValueError('Tagesdaten fehlen')
+                      cache=Path('daily-cache.json')
+                      b=json.loads(cache.read_text()) if cache.exists() else collect(json.loads(Path('data/state.json').read_text())['bars'],doc['learn'])
+                      if day(next(iter(b.values()))[-1][0])!=doc['asof']:raise ValueError('Kursdatum')
+                      new=evolve(b,state,time.time())
+                      if new['last']+2*DAY<=time.time():raise ValueError('Plan verspätet')
+                      path.write_text(json.dumps(new,allow_nan=False))
+                      state=new
+                  print('V15 OK',state['days'],state['journal'][-1])
+              except Exception as exc:
+                  print('::warning::V15',str(exc)[:150])
+                  doc['botError']=True
+              if state:
+                  doc['bot']=dict(days=state['days'],journal=state['journal'][-30:],live=state['live'])
+              report.write_text(json.dumps(doc,allow_nan=False))
+          if __name__=='__main__':main()
+          BOT15
+          python3 bot.py
+          if test -f data/evolution15.json; then git add data/evolution15.json; fi
           if test -f data/experiment14.json; then git add data/experiment14.json; fi
           if test -f data/learning.json; then git add data/learning.json; fi
           git config user.name "github-actions[bot]"
